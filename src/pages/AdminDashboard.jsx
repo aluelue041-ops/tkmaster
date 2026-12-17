@@ -16,10 +16,10 @@ export default function AdminDashboard() {
   const DEFAULT_EVENT = {
     title: '', date: '', eventDate: '', location: '', image: '',
     category: 'Concerts', currency: '$', basePrice: 80, mapLink: '', rowLabelType: 'numbers',
-    saleType: 'General Public Onsale',
-    venueLayout: 'indoor-runway',
-    ticketingStyle: 'ticketmaster-us',
-    seatConfig: STADIUM_LAYOUTS['indoor-runway'].defaultSeatConfig
+    saleType: 'Weverse Presale',
+    venueLayout: 'national-360',
+    ticketingStyle: 'ticketmaster-sg',
+    seatConfig: STADIUM_LAYOUTS['national-360'].defaultSeatConfig
   };
   const [newEvent, setNewEvent] = useState(DEFAULT_EVENT);
   const [editingEventId, setEditingEventId] = useState(null);

@@ -62,6 +62,18 @@ function formatCountdown(ms) {
   return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
 }
 
+// Clean Pen A / Pen B / Standing labels from VIP section names
+function cleanVipSectionLabel(label) {
+  if (!label) return label;
+  let cleaned = label
+    .replace(/\s*\(Pens?\s*[^)]*\)/gi, '')
+    .replace(/\s*\bPen\s*[A-D](\s*&\s*[A-D])?\b/gi, '')
+    .replace(/\bVIP\s+STANDING\s+PEN\b/gi, 'VIP')
+    .replace(/\bVIP\s+STANDING\b/gi, 'VIP')
+    .trim();
+  return cleaned || label;
+}
+
 // Parse seat string into section/row/seat
 function parseSeat(seatString) {
   if (!seatString) return { section: '-', row: '-', seat: '-', type: 'Standard Ticket' };
@@ -70,7 +82,7 @@ function parseSeat(seatString) {
     const secMatch = seatString.match(/Section:\s*([^,]+)/);
     const tktMatch = seatString.match(/Ticket Number:\s*([^,()]+)/);
     return {
-      section: secMatch ? secMatch[1].trim() : 'GA',
+      section: cleanVipSectionLabel(secMatch ? secMatch[1].trim() : 'GA'),
       row: 'GA',
       seat: tktMatch ? tktMatch[1].trim() : '-',
       type: 'General Admission'
@@ -89,6 +101,8 @@ function parseSeat(seatString) {
   if (sectionName.toLowerCase().startsWith('section ')) {
     sectionName = sectionName.replace(/section\s+/i, '').trim();
   }
+
+  sectionName = cleanVipSectionLabel(sectionName);
 
   return {
     section: sectionName,

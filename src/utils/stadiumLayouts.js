@@ -11,7 +11,7 @@ export const STADIUM_LAYOUTS = {
     image: '/images/stadiums/straykids-indoor-runway.jpg',
     description: 'End stage with long thrust catwalk extending into standing pens A & B, surrounded by a tiered horseshoe arena bowl.',
     categories: [
-      { id: 'vip_standing', name: 'VIP STANDING (Pen A & B)', color: '#ec4899', isGA: true, multiplier: 4.6, defaultPrice: 368 },
+      { id: 'vip_standing', name: 'VIP', color: '#ec4899', isGA: false, multiplier: 4.6, defaultPrice: 368 },
       { id: 'vip_seated', name: 'VIP SEATED (Lower Bowl)', color: '#06b6d4', isGA: false, multiplier: 4.7, defaultPrice: 378 },
       { id: 'cat1_standing', name: 'CAT 1 STANDING', color: '#eab308', isGA: true, multiplier: 3.7, defaultPrice: 298 },
       { id: 'cat2', name: 'CAT 2 (Mid Bowl)', color: '#3b82f6', isGA: false, multiplier: 3.8, defaultPrice: 308 },
@@ -42,13 +42,104 @@ export const STADIUM_LAYOUTS = {
     ticketingStyle: 'ticketmaster-sg',
     description: 'Full 360-degree oval stadium with central stage and 4-way diagonal X catwalks, surrounded by VIP floor pens (PA/PB/PC/PD) and multi-tier concentric bowls (100s, 400s, 600s).',
     categories: [
-      { id: 'vip', name: 'VIP (Floor PA1-7, PB1-7, PC1-7, PD1-7)', color: '#d938c7', isGA: false, multiplier: 4.85, defaultPrice: 388 },
-      { id: 'cat1', name: 'CAT 1 (Floor PA8-14, PC8-14 & 112-114, 137-139)', color: '#ece34c', isGA: false, multiplier: 4.1, defaultPrice: 328 },
-      { id: 'cat2', name: 'CAT 2 (PB11-13, PD11-13 & 109-111, 115-117, 134-136, 140-142)', color: '#3b9bd9', isGA: false, multiplier: 3.6, defaultPrice: 288 },
-      { id: 'cat3', name: 'CAT 3 (101-107B, 119A-132B, 144A-150 & 408-418, 433-443)', color: '#e05252', isGA: false, multiplier: 2.975, defaultPrice: 238 },
-      { id: 'cat4', name: 'CAT 4 (405-407, 419-432, 444-446)', color: '#66b84d', isGA: false, multiplier: 2.6, defaultPrice: 208 },
-      { id: 'cat5', name: 'CAT 5 (608-618, 633-643)', color: '#d98d32', isGA: false, multiplier: 2.1, defaultPrice: 168 },
-      { id: 'cat6', name: 'CAT 6 (606-607, 619-620, 631-632, 644-645)', color: '#a370d6', isGA: false, multiplier: 1.85, defaultPrice: 148 }
+      {
+        id: 'vip',
+        name: 'VIP',
+        shortLabel: 'VIP',
+        color: '#d938c7',
+        isGA: false,
+        multiplier: 4.85,
+        defaultPrice: 388,
+        sectionCodes: [
+          'PA1','PA2','PA3','PA4','PA5','PA6','PA7',
+          'PB1','PB2','PB3','PB4','PB5','PB6','PB7',
+          'PC1','PC2','PC3','PC4','PC5','PC6','PC7',
+          'PD1','PD2','PD3','PD4','PD5','PD6','PD7'
+        ]
+      },
+      {
+        id: 'cat1',
+        name: 'CAT 1',
+        shortLabel: 'CAT 1',
+        color: '#ece34c',
+        isGA: false,
+        multiplier: 4.1,
+        defaultPrice: 328,
+        sectionCodes: [
+          'PA8','PA9','PA10','PA11','PA12','PA13','PA14',
+          'PB8','PB9','PB10',
+          'PC8','PC9','PC10','PC11','PC12','PC13','PC14',
+          'PD8','PD10','PD12',
+          '112','113','114','137','138','139'
+        ]
+      },
+      {
+        id: 'cat2',
+        name: 'CAT 2',
+        shortLabel: 'CAT 2',
+        color: '#3b9bd9',
+        isGA: false,
+        multiplier: 3.6,
+        defaultPrice: 288,
+        sectionCodes: [
+          'PB11','PB12','PB13','PD9','PD11','PD13',
+          '109','110','111','115','116','117',
+          '134','135','136','140','141','142'
+        ]
+      },
+      {
+        id: 'cat3',
+        name: 'CAT 3',
+        shortLabel: 'CAT 3',
+        color: '#e05252',
+        isGA: false,
+        multiplier: 2.975,
+        defaultPrice: 238,
+        sectionCodes: [
+          '101','102','103','104','105','106','107A','107B',
+          '119A','119B','120','121','122','123','124','125','126','127','128','129','130','131','132A','132B',
+          '144A','144B','145','146','147','148','149','150',
+          '408','409','410','411','412','413','414','415','416','417','418',
+          '433','434','435','436','437','438','439','440','441','442','443'
+        ]
+      },
+      {
+        id: 'cat4',
+        name: 'CAT 4',
+        shortLabel: 'CAT 4',
+        color: '#66b84d',
+        isGA: false,
+        multiplier: 2.6,
+        defaultPrice: 208,
+        sectionCodes: [
+          '405','406','407',
+          '419','420','421','422','423','424','425','426','427','428','429','430','431','432',
+          '444','445','446'
+        ]
+      },
+      {
+        id: 'cat5',
+        name: 'CAT 5',
+        shortLabel: 'CAT 5',
+        color: '#d98d32',
+        isGA: false,
+        multiplier: 2.1,
+        defaultPrice: 168,
+        sectionCodes: [
+          '608','609','610','611','612','613','614','615','616','617','618',
+          '633','634','635','636','637','638','639','640','641','642','643'
+        ]
+      },
+      {
+        id: 'cat6',
+        name: 'CAT 6',
+        shortLabel: 'CAT 6',
+        color: '#a370d6',
+        isGA: false,
+        multiplier: 1.85,
+        defaultPrice: 148,
+        sectionCodes: ['606','607','619','620','631','632','644','645']
+      }
     ],
     defaultSeatConfig: {
       vip: { rows: 12, seats: 25, enabled: true },
@@ -72,7 +163,7 @@ export const STADIUM_LAYOUTS = {
     pricingStyle: 'sgd-price',
     description: 'End stage with runway connecting to a central Diamond satellite stage, 4 Standing Pens (A, B, C, D), FOH booth, and tiered stands labeled by SGD price tiers.',
     categories: [
-      { id: 'vip_standing', name: 'VIP STANDING (Pens A-D)', priceLabel: 'SGD 328', color: '#ec4899', isGA: true, multiplier: 4.1, defaultPrice: 328 },
+      { id: 'vip_standing', name: 'VIP', priceLabel: 'SGD 328', color: '#ec4899', isGA: false, multiplier: 4.1, defaultPrice: 328 },
       { id: 'vip_seated', name: 'VIP SEATED (210-231)', priceLabel: 'SGD 328', color: '#06b6d4', isGA: false, multiplier: 4.1, defaultPrice: 328 },
       { id: 'cat1', name: 'Tier 1 Seated', priceLabel: 'SGD 288', color: '#eab308', isGA: false, multiplier: 3.6, defaultPrice: 288 },
       { id: 'cat2', name: 'Tier 2 Seated (216-225)', priceLabel: 'SGD 258', color: '#3b82f6', isGA: false, multiplier: 3.2, defaultPrice: 258 },
@@ -99,7 +190,7 @@ export const STADIUM_LAYOUTS = {
     description: 'End stage with T-thrust catwalk, VIP Standing Pens + Reserved Floor Seating blocks (PA1, PA2, PA3), FOH console, and horseshoe bowl.',
     categories: [
       { id: 'vip_seated', name: 'VIP SEATED (Floor PA1, PA2, PA3)', color: '#06b6d4', isGA: false, multiplier: 4.5, defaultPrice: 358 },
-      { id: 'vip_standing', name: 'VIP STANDING (Pen A & B)', color: '#ec4899', isGA: true, multiplier: 4.3, defaultPrice: 348 },
+      { id: 'vip_standing', name: 'VIP', color: '#ec4899', isGA: false, multiplier: 4.3, defaultPrice: 348 },
       { id: 'cat1_standing', name: 'CAT 1 STANDING', color: '#eab308', isGA: true, multiplier: 3.7, defaultPrice: 298 },
       { id: 'cat2', name: 'CAT 2 (Mid Bowl)', color: '#3b82f6', isGA: false, multiplier: 3.8, defaultPrice: 308 },
       { id: 'cat3', name: 'CAT 3 (Lower Bowl Red)', color: '#ef4444', isGA: false, multiplier: 3.7, defaultPrice: 298 },
@@ -128,7 +219,7 @@ export const STADIUM_LAYOUTS = {
     image: '/images/stadiums/lesserafim-expo-hall.jpg',
     description: 'Wide main stage with thrust catwalk into hexagonal satellite stage, Standing Pens A, B, C, FOH console, and surrounding tiered bleachers.',
     categories: [
-      { id: 'vip_standing', name: 'VIP STANDING (Pens A & B)', color: '#06b6d4', isGA: true, multiplier: 4.3, defaultPrice: 348 },
+      { id: 'vip_standing', name: 'VIP', color: '#06b6d4', isGA: false, multiplier: 4.3, defaultPrice: 348 },
       { id: 'vip_seated', name: 'VIP SEATED (Front Bleachers)', color: '#ec4899', isGA: false, multiplier: 4.3, defaultPrice: 348 },
       { id: 'cat1_standing', name: 'CAT 1 STANDING (Pen C)', color: '#eab308', isGA: true, multiplier: 3.8, defaultPrice: 308 },
       { id: 'cat2', name: 'CAT 2 (Mid Bleachers)', color: '#3b82f6', isGA: false, multiplier: 3.7, defaultPrice: 298 },
@@ -156,7 +247,7 @@ export const STADIUM_LAYOUTS = {
     image: '/images/stadiums/bts-national-360.jpg',
     description: 'Traditional oval concert layout with end stage, catwalk, VIP standing pens, and concentric CAT 1-6 tiered rings.',
     categories: [
-      { id: 'vip_standing', name: 'VIP STANDING PEN', color: '#e040fb', isGA: true, multiplier: 4.6, defaultPrice: 368 },
+      { id: 'vip_standing', name: 'VIP', color: '#e040fb', isGA: false, multiplier: 4.6, defaultPrice: 368 },
       { id: 'vip_seated', name: 'VIP Seated', color: '#06b6d4', isGA: false, multiplier: 4.7, defaultPrice: 378 },
       { id: 'cat1', name: 'CAT 1', color: '#fdd835', isGA: false, multiplier: 3.7, defaultPrice: 298 },
       { id: 'cat2', name: 'CAT 2', color: '#42a5f5', isGA: false, multiplier: 3.8, defaultPrice: 308 },
@@ -192,18 +283,39 @@ export const generateSectionsForLayout = (layoutId, basePrice, seatConfig) => {
     const cfg = (seatConfig && seatConfig[cat.id]) || (seatConfig && seatConfig[cat.id.replace('_', '')]) || { enabled: true, rows: 10, seats: 30 };
     if (cfg.enabled !== false) {
       const price = Math.round(base * (cat.multiplier || 1));
-      list.push({
-        id: cat.id,
-        name: cat.name,
-        ticketName: cat.name,
-        price: price,
-        color: cat.color,
-        isGA: !!cat.isGA,
-        config: {
-          rows: cat.isGA ? 0 : (cfg.rows || 10),
-          seats: cat.isGA ? 0 : (cfg.seats || 30)
-        }
-      });
+      if (Array.isArray(cat.sectionCodes) && cat.sectionCodes.length > 0) {
+        cat.sectionCodes.forEach(code => {
+          list.push({
+            id: `${cat.id}_${code}`,
+            zoneId: cat.id,
+            name: `${code} (${cat.shortLabel || cat.name})`,
+            ticketName: code,
+            ticketType: cat.shortLabel || cat.name,
+            price: price,
+            color: cat.color,
+            isGA: false,
+            config: {
+              rows: cfg.rows || 10,
+              seats: cfg.seats || 30
+            }
+          });
+        });
+      } else {
+        list.push({
+          id: cat.id,
+          zoneId: cat.id,
+          name: cat.name,
+          ticketName: cat.name,
+          ticketType: cat.shortLabel || cat.name,
+          price: price,
+          color: cat.color,
+          isGA: !!cat.isGA,
+          config: {
+            rows: cat.isGA ? 0 : (cfg.rows || 10),
+            seats: cat.isGA ? 0 : (cfg.seats || 30)
+          }
+        });
+      }
     }
   });
 

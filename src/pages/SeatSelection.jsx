@@ -79,7 +79,7 @@ export default function SeatSelection() {
     if (searchQuery && !sec.name.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     if (activeZone === 'All') return true;
     
-    return sec.id === activeZone || sec.id.startsWith(activeZone) || activeZone.startsWith(sec.id);
+    return sec.zoneId === activeZone || sec.id === activeZone || sec.id.startsWith(`${activeZone}_`) || activeZone.startsWith(sec.id);
   });
 
   const getSeatedRows = (section) => {
@@ -278,6 +278,7 @@ export default function SeatSelection() {
           seats: seats,
           totalPrice,
           currency,
+          ticketType: selectedSection.ticketType || undefined,
           extraTickets,
           surchargeFee
         })
@@ -342,6 +343,7 @@ export default function SeatSelection() {
           seats: seats,
           totalPrice,
           currency,
+          ticketType: selectedSection.ticketType || undefined,
           extraTickets,
           surchargeFee,
           phoneNumber: cleanPhone
