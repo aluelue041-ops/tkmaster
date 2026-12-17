@@ -18,6 +18,7 @@ export default function AdminDashboard() {
     category: 'Concerts', currency: '$', basePrice: 80, mapLink: '', rowLabelType: 'numbers',
     saleType: 'General Public Onsale',
     venueLayout: 'indoor-runway',
+    ticketingStyle: 'ticketmaster-us',
     seatConfig: STADIUM_LAYOUTS['indoor-runway'].defaultSeatConfig
   };
   const [newEvent, setNewEvent] = useState(DEFAULT_EVENT);
@@ -263,6 +264,7 @@ export default function AdminDashboard() {
       rowLabelType: event.rowLabelType || 'numbers',
       saleType: event.saleType || 'General Public Onsale',
       venueLayout: event.venueLayout || 'concert-oval',
+      ticketingStyle: event.ticketingStyle || 'ticketmaster-us',
       seatConfig: event.seatConfig || DEFAULT_EVENT.seatConfig,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -627,12 +629,17 @@ export default function AdminDashboard() {
                   </select>
                   <select value={newEvent.saleType || 'General Public Onsale'} onChange={e => setNewEvent({...newEvent, saleType: e.target.value})} style={{ flex: 1, padding: '10px', borderRadius: '8px', border: 'none' }}>
                     <option value="ARMY Membership Presale">ARMY Membership Presale</option>
+                    <option value="Weverse Presale">Weverse Presale</option>
                     <option value="ARMY Presale">ARMY Presale</option>
                     <option value="General Public Onsale">General Public Onsale</option>
                     <option value="VIP Presale">VIP Presale</option>
                     <option value="Official Platinum">Official Platinum</option>
                     <option value="Verified Fun Presale">Verified Fun Presale</option>
                     <option value="General">General</option>
+                  </select>
+                  <select value={newEvent.ticketingStyle || 'ticketmaster-us'} onChange={e => setNewEvent({...newEvent, ticketingStyle: e.target.value})} style={{ flex: 1, padding: '10px', borderRadius: '8px', border: 'none' }}>
+                    <option value="ticketmaster-us">Ticketing: Ticketmaster US</option>
+                    <option value="ticketmaster-sg">Ticketing: Ticketmaster SG (Purchase Info)</option>
                   </select>
                 </div>
                 <div style={{ marginTop: '20px', marginBottom: '20px', background: 'rgba(255,255,255,0.03)', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -662,6 +669,7 @@ export default function AdminDashboard() {
                               ...prev,
                               venueLayout: item.id,
                               currency: item.defaultCurrency || prev.currency,
+                              ticketingStyle: item.ticketingStyle || prev.ticketingStyle || 'ticketmaster-us',
                               seatConfig: item.defaultSeatConfig
                             }));
                             setPreviewActiveZone('All');

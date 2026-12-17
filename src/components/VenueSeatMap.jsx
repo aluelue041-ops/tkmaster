@@ -237,152 +237,429 @@ export default function VenueSeatMap({
   );
 
   // 2. Singapore National Stadium — 360° Central Stage (BTS Style)
-  const renderNational360 = () => (
-    <svg viewBox="0 0 540 380" style={{ width: '100%', height: 'auto', display: 'block' }}>
-      <defs>
-        <radialGradient id="stadiumGlow2" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#1e293b" />
-          <stop offset="100%" stopColor="#0b1120" />
-        </radialGradient>
-      </defs>
-      <rect x="0" y="0" width="540" height="380" rx="16" fill="url(#stadiumGlow2)" />
+  // 2. Singapore National Stadium — 360° Central Stage (BTS World Tour 'ARIRANG' Style)
+  const renderNational360 = () => {
+    const cx = 320;
+    const cy = 240;
 
-      {/* Compass Directions */}
-      <text x="270" y="24" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="700" letterSpacing="3">NORTH</text>
-      <text x="270" y="366" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="700" letterSpacing="3">SOUTH</text>
-      <text x="35" y="195" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="700" letterSpacing="3" transform="rotate(-90, 35, 195)">WEST ZONE</text>
-      <text x="505" y="195" textAnchor="middle" fill="#94a3b8" fontSize="11" fontWeight="700" letterSpacing="3" transform="rotate(90, 505, 195)">EAST ZONE</text>
+    // Helper to build an elliptical arc wedge polygon
+    const arcWedge = (rx1, ry1, rx2, ry2, a1Deg, a2Deg) => {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const r1 = toRad(a1Deg);
+      const r2 = toRad(a2Deg);
+      const x1o = cx + rx2 * Math.cos(r1);
+      const y1o = cy + ry2 * Math.sin(r1);
+      const x2o = cx + rx2 * Math.cos(r2);
+      const y2o = cy + ry2 * Math.sin(r2);
+      const x2i = cx + rx1 * Math.cos(r2);
+      const y2i = cy + ry1 * Math.sin(r2);
+      const x1i = cx + rx1 * Math.cos(r1);
+      const y1i = cy + ry1 * Math.sin(r1);
+      return `${x1o.toFixed(1)},${y1o.toFixed(1)} ${x2o.toFixed(1)},${y2o.toFixed(1)} ${x2i.toFixed(1)},${y2i.toFixed(1)} ${x1i.toFixed(1)},${y1i.toFixed(1)}`;
+    };
 
-      {/* ── CONCENTRIC STADIUM TIERS (Outer to Inner) ── */}
+    const labelPos = (rx, ry, aDeg) => {
+      const r = (aDeg * Math.PI) / 180;
+      return { x: cx + rx * Math.cos(r), y: cy + ry * Math.sin(r) };
+    };
 
-      {/* CAT 5 & 6 (Upper Bowl Rings - Orange & Violet) */}
-      <g
-        cursor={interactive ? 'pointer' : 'default'}
-        opacity={getZoneOpacity('cat5')}
-        onClick={() => handleZoneClick('cat5')}
-        onMouseEnter={() => setHoveredZone('cat5')}
-        onMouseLeave={() => setHoveredZone(null)}
-      >
-        <path d="M 120,45 Q 270,18 420,45 Q 400,68 270,45 Q 140,68 120,45 Z" fill="#f97316" stroke="#ea580c" strokeWidth="1.2" />
-        <path d="M 120,335 Q 270,362 420,335 Q 400,312 270,335 Q 140,312 120,335 Z" fill="#f97316" stroke="#ea580c" strokeWidth="1.2" />
-        <text x="270" y="38" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="800">CAT 5 UPPER BOWL</text>
-        <text x="270" y="352" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="800">CAT 5 UPPER BOWL</text>
-      </g>
+    const zoneProps = (zoneId) => ({
+      cursor: interactive ? 'pointer' : 'default',
+      opacity: getZoneOpacity(zoneId),
+      onClick: () => handleZoneClick(zoneId),
+      onMouseEnter: () => setHoveredZone(zoneId),
+      onMouseLeave: () => setHoveredZone(null),
+      style: { transition: 'opacity 0.15s ease' }
+    });
 
-      <g
-        cursor={interactive ? 'pointer' : 'default'}
-        opacity={getZoneOpacity('cat6')}
-        onClick={() => handleZoneClick('cat6')}
-        onMouseEnter={() => setHoveredZone('cat6')}
-        onMouseLeave={() => setHoveredZone(null)}
-      >
-        <path d="M 425,48 Q 470,80 480,115 Q 460,115 440,85 Q 425,70 425,48 Z" fill="#a855f7" stroke="#9333ea" strokeWidth="1" />
-        <path d="M 115,48 Q 70,80 60,115 Q 80,115 100,85 Q 115,70 115,48 Z" fill="#a855f7" stroke="#9333ea" strokeWidth="1" />
-        <text x="458" y="90" textAnchor="middle" fill="#ffffff" fontSize="7" fontWeight="700">CAT 6</text>
-        <text x="82" y="90" textAnchor="middle" fill="#ffffff" fontSize="7" fontWeight="700">CAT 6</text>
-      </g>
+    // 600s North: 645..631 (angles 216° to 324°, step 7.2°)
+    const north600 = [645, 644, 643, 642, 641, 640, 639, 638, 637, 636, 635, 634, 633, 632, 631];
+    // 600s South: 606..620 (angles 144° down to 36°, step -7.2°)
+    const south600 = [606, 607, 608, 609, 610, 611, 612, 613, 614, 615, 616, 617, 618, 619, 620];
 
-      {/* CAT 4 (Green Mid Ring Bowl) */}
-      <g
-        cursor={interactive ? 'pointer' : 'default'}
-        opacity={getZoneOpacity('cat4')}
-        onClick={() => handleZoneClick('cat4')}
-        onMouseEnter={() => setHoveredZone('cat4')}
-        onMouseLeave={() => setHoveredZone(null)}
-      >
-        {/* West Side arc */}
-        <path d="M 72,125 Q 52,190 72,255 L 94,245 Q 76,190 94,135 Z" fill="#22c55e" stroke="#16a34a" strokeWidth="1.2" />
-        {/* East Side arc */}
-        <path d="M 468,125 Q 488,190 468,255 L 446,245 Q 464,190 446,135 Z" fill="#22c55e" stroke="#16a34a" strokeWidth="1.2" />
-        <text x="75" y="195" textAnchor="middle" fill="#ffffff" fontSize="8" fontWeight="800" transform="rotate(-90, 75, 195)">CAT 4</text>
-        <text x="465" y="195" textAnchor="middle" fill="#ffffff" fontSize="8" fontWeight="800" transform="rotate(90, 465, 195)">CAT 4</text>
-      </g>
+    // 400s North+East+South: 446..405 (42 sections around oval, leaving West gap or full)
+    // Top: 446..430 (208° to 332°), East: 429..421 (-28° to 28°), Bottom: 420..405 (28° to 152°)
+    const north400 = [446, 445, 444, 443, 442, 441, 440, 439, 438, 437, 436, 435, 434, 433, 432, 431, 430];
+    const east400 = [429, 428, 427, 426, 425, 424, 423, 422, 421];
+    const south400 = [405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417, 418, 419, 420];
 
-      {/* CAT 3 (Red Lower Bowl 100s Ring) */}
-      <g
-        cursor={interactive ? 'pointer' : 'default'}
-        opacity={getZoneOpacity('cat3')}
-        onClick={() => handleZoneClick('cat3')}
-        onMouseEnter={() => setHoveredZone('cat3')}
-        onMouseLeave={() => setHoveredZone(null)}
-      >
-        {/* North curve */}
-        <path d="M 145,72 Q 270,55 395,72 L 385,92 Q 270,78 155,92 Z" fill="#f43f5e" stroke="#e11d48" strokeWidth="1.2" />
-        {/* South curve */}
-        <path d="M 145,308 Q 270,325 395,308 L 385,288 Q 270,302 155,288 Z" fill="#f43f5e" stroke="#e11d48" strokeWidth="1.2" />
-        {/* West inner curve */}
-        <path d="M 100,140 Q 88,190 100,240 L 120,232 Q 110,190 120,148 Z" fill="#f43f5e" stroke="#e11d48" strokeWidth="1.2" />
-        {/* East inner curve */}
-        <path d="M 440,140 Q 452,190 440,240 L 420,232 Q 430,190 420,148 Z" fill="#f43f5e" stroke="#e11d48" strokeWidth="1.2" />
-        <text x="270" y="86" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="800">CAT 3 (100 LEVEL)</text>
-        <text x="270" y="304" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="800">CAT 3 (100 LEVEL)</text>
-      </g>
+    // 100s West & East arcs (CAT 3 red)
+    const west100Top = ['144B', '145', '146', '147', '148', '149', '150'];
+    const west100Bot = ['101', '102', '103', '104', '105', '106', '107A'];
+    const east100Top = ['132A', '131', '130', '129', '128', '127', '126'];
+    const east100Bot = ['125', '124', '123', '122', '121', '120', '119B'];
 
-      {/* CAT 2 (Floor Mid Blocks - Blue) */}
-      <g
-        cursor={interactive ? 'pointer' : 'default'}
-        opacity={getZoneOpacity('cat2')}
-        onClick={() => handleZoneClick('cat2')}
-        onMouseEnter={() => setHoveredZone('cat2')}
-        onMouseLeave={() => setHoveredZone(null)}
-      >
-        <rect x="175" y="102" width="45" height="20" rx="3" fill="#38bdf8" stroke="#0284c7" strokeWidth="1" />
-        <rect x="320" y="102" width="45" height="20" rx="3" fill="#38bdf8" stroke="#0284c7" strokeWidth="1" />
-        <rect x="175" y="258" width="45" height="20" rx="3" fill="#38bdf8" stroke="#0284c7" strokeWidth="1" />
-        <rect x="320" y="258" width="45" height="20" rx="3" fill="#38bdf8" stroke="#0284c7" strokeWidth="1" />
-        <text x="197" y="115" textAnchor="middle" fill="#0f172a" fontSize="7.5" fontWeight="800">CAT 2</text>
-        <text x="342" y="115" textAnchor="middle" fill="#0f172a" fontSize="7.5" fontWeight="800">CAT 2</text>
-        <text x="197" y="271" textAnchor="middle" fill="#0f172a" fontSize="7.5" fontWeight="800">CAT 2</text>
-        <text x="342" y="271" textAnchor="middle" fill="#0f172a" fontSize="7.5" fontWeight="800">CAT 2</text>
-      </g>
+    return (
+      <svg viewBox="0 0 640 480" style={{ width: '100%', height: 'auto', display: 'block', background: '#f8fafc' }}>
+        {/* Clean Stadium Poster Background */}
+        <rect x="0" y="0" width="640" height="480" rx="14" fill="#ffffff" />
 
-      {/* CAT 1 (Inner Floor Blocks - Yellow) */}
-      <g
-        cursor={interactive ? 'pointer' : 'default'}
-        opacity={getZoneOpacity('cat1')}
-        onClick={() => handleZoneClick('cat1')}
-        onMouseEnter={() => setHoveredZone('cat1')}
-        onMouseLeave={() => setHoveredZone(null)}
-      >
-        <rect x="225" y="102" width="90" height="20" rx="3" fill="#eab308" stroke="#ca8a04" strokeWidth="1" />
-        <rect x="225" y="258" width="90" height="20" rx="3" fill="#eab308" stroke="#ca8a04" strokeWidth="1" />
-        <rect x="145" y="155" width="22" height="70" rx="3" fill="#eab308" stroke="#ca8a04" strokeWidth="1" />
-        <rect x="373" y="155" width="22" height="70" rx="3" fill="#eab308" stroke="#ca8a04" strokeWidth="1" />
-        <text x="270" y="115" textAnchor="middle" fill="#713f12" fontSize="8" fontWeight="800">CAT 1 FLOOR</text>
-        <text x="270" y="271" textAnchor="middle" fill="#713f12" fontSize="8" fontWeight="800">CAT 1 FLOOR</text>
-      </g>
+        {/* Top BTS Arirang Header Strip */}
+        <rect x="0" y="0" width="640" height="32" fill="#dc143c" />
+        <text x="320" y="21" textAnchor="middle" fill="#0f172a" fontSize="15" fontWeight="900" letterSpacing="3">
+          BTS WORLD TOUR ARIRANG • SEATMAP
+        </text>
 
-      {/* VIP SURROUND FLOOR (Magenta) */}
-      <g
-        cursor={interactive ? 'pointer' : 'default'}
-        opacity={getZoneOpacity('vip')}
-        onClick={() => handleZoneClick('vip')}
-        onMouseEnter={() => setHoveredZone('vip')}
-        onMouseLeave={() => setHoveredZone(null)}
-      >
-        <polygon points="180,140 230,140 215,170 180,165" fill="#d946ef" stroke="#c026d3" strokeWidth="1.2" />
-        <polygon points="310,140 360,140 360,165 325,170" fill="#d946ef" stroke="#c026d3" strokeWidth="1.2" />
-        <polygon points="180,240 230,240 215,210 180,215" fill="#d946ef" stroke="#c026d3" strokeWidth="1.2" />
-        <polygon points="310,240 360,240 360,215 325,210" fill="#d946ef" stroke="#c026d3" strokeWidth="1.2" />
-        <text x="202" y="155" textAnchor="middle" fill="#ffffff" fontSize="7" fontWeight="800">VIP</text>
-        <text x="338" y="155" textAnchor="middle" fill="#ffffff" fontSize="7" fontWeight="800">VIP</text>
-        <text x="202" y="230" textAnchor="middle" fill="#ffffff" fontSize="7" fontWeight="800">VIP</text>
-        <text x="338" y="230" textAnchor="middle" fill="#ffffff" fontSize="7" fontWeight="800">VIP</text>
-      </g>
+        {/* Compass Labels */}
+        <text x="320" y="168" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="800">N</text>
+        <text x="320" y="319" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="800">S</text>
+        <text x="148" y="243" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="800">W</text>
+        <text x="492" y="243" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="800">E</text>
 
-      {/* 🏟️ 360° CENTER STAGE & 4-WAY CROSS CATWALKS */}
-      <g>
-        {/* Center Stage Ring */}
-        <circle cx="270" cy="190" r="34" fill="#ffffff" stroke="#cbd5e1" strokeWidth="2.5" />
-        {/* 4 Diagonal Runway Wings */}
-        <line x1="245" y1="165" x2="195" y2="125" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
-        <line x1="295" y1="165" x2="345" y2="125" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
-        <line x1="245" y1="215" x2="195" y2="255" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
-        <line x1="295" y1="215" x2="345" y2="255" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
-        <text x="270" y="195" textAnchor="middle" fill="#0f172a" fontSize="12" fontWeight="900" letterSpacing="2">STAGE</text>
-      </g>
-    </svg>
-  );
+        {/* WEST ZONE Exposed to weather elements */}
+        <text x="58" y="240" textAnchor="middle" fill="#334155" fontSize="8" fontWeight="800" transform="rotate(-90, 58, 240)">
+          WEST ZONE
+        </text>
+        <text x="70" y="240" textAnchor="middle" fill="#64748b" fontSize="6.5" fontWeight="600" transform="rotate(-90, 70, 240)">
+          Exposed to weather elements
+        </text>
+        <polyline points="74,95 110,122 104,129 148,162" fill="none" stroke="#1e293b" strokeWidth="1.2" />
+        <polyline points="74,385 110,358 104,351 148,318" fill="none" stroke="#1e293b" strokeWidth="1.2" />
+
+        {/* ── 600s UPPER BOWL (CAT 5 Orange & CAT 6 Purple) ── */}
+        {north600.map((num, idx) => {
+          const isCat6 = num === 645 || num === 644 || num === 632 || num === 631;
+          const zone = isCat6 ? 'cat6' : 'cat5';
+          const a1 = 216 + idx * 7.2 + 0.5;
+          const a2 = 216 + (idx + 1) * 7.2 - 0.5;
+          const lp = labelPos(252, 187, (a1 + a2) / 2);
+          return (
+            <g key={num} {...zoneProps(zone)}>
+              <polygon
+                points={arcWedge(238, 174, 266, 200, a1, a2)}
+                fill={isCat6 ? '#a370d6' : '#d98d32'}
+                stroke="#ffffff"
+                strokeWidth="1"
+              />
+              <text x={lp.x} y={lp.y + 2.5} textAnchor="middle" fill="#ffffff" fontSize="6.5" fontWeight="700">{num}</text>
+            </g>
+          );
+        })}
+
+        {south600.map((num, idx) => {
+          const isCat6 = num === 606 || num === 607 || num === 619 || num === 620;
+          const zone = isCat6 ? 'cat6' : 'cat5';
+          const a1 = 144 - idx * 7.2 - 0.5;
+          const a2 = 144 - (idx + 1) * 7.2 + 0.5;
+          const lp = labelPos(252, 187, (a1 + a2) / 2);
+          return (
+            <g key={num} {...zoneProps(zone)}>
+              <polygon
+                points={arcWedge(238, 174, 266, 200, a2, a1)}
+                fill={isCat6 ? '#a370d6' : '#d98d32'}
+                stroke="#ffffff"
+                strokeWidth="1"
+              />
+              <text x={lp.x} y={lp.y + 2.5} textAnchor="middle" fill="#ffffff" fontSize="6.5" fontWeight="700">{num}</text>
+            </g>
+          );
+        })}
+
+        {/* ── 400s MID BOWL (CAT 4 Green & CAT 3 Red) ── */}
+        {north400.map((num, idx) => {
+          const isCat4 = num >= 444 || num <= 432;
+          const zone = isCat4 ? 'cat4' : 'cat3';
+          const step = 124 / north400.length;
+          const a1 = 208 + idx * step + 0.5;
+          const a2 = 208 + (idx + 1) * step - 0.5;
+          const lp = labelPos(221, 159, (a1 + a2) / 2);
+          return (
+            <g key={num} {...zoneProps(zone)}>
+              <polygon
+                points={arcWedge(208, 147, 234, 171, a1, a2)}
+                fill={isCat4 ? '#66b84d' : '#e05252'}
+                stroke="#ffffff"
+                strokeWidth="1"
+              />
+              <text x={lp.x} y={lp.y + 2.5} textAnchor="middle" fill="#ffffff" fontSize="6" fontWeight="700">{num}</text>
+            </g>
+          );
+        })}
+
+        {east400.map((num, idx) => {
+          const step = 56 / east400.length;
+          const a1 = -28 + idx * step + 0.5;
+          const a2 = -28 + (idx + 1) * step - 0.5;
+          const lp = labelPos(228, 162, (a1 + a2) / 2);
+          return (
+            <g key={num} {...zoneProps('cat4')}>
+              <polygon
+                points={arcWedge(214, 148, 242, 176, a1, a2)}
+                fill="#66b84d"
+                stroke="#ffffff"
+                strokeWidth="1"
+              />
+              <text x={lp.x} y={lp.y + 2.5} textAnchor="middle" fill="#ffffff" fontSize="6" fontWeight="700">{num}</text>
+            </g>
+          );
+        })}
+
+        {south400.map((num, idx) => {
+          const isCat4 = num <= 407 || num >= 419;
+          const zone = isCat4 ? 'cat4' : 'cat3';
+          const step = 124 / south400.length;
+          const a1 = 152 - idx * step - 0.5;
+          const a2 = 152 - (idx + 1) * step + 0.5;
+          const lp = labelPos(221, 159, (a1 + a2) / 2);
+          return (
+            <g key={num} {...zoneProps(zone)}>
+              <polygon
+                points={arcWedge(208, 147, 234, 171, a2, a1)}
+                fill={isCat4 ? '#66b84d' : '#e05252'}
+                stroke="#ffffff"
+                strokeWidth="1"
+              />
+              <text x={lp.x} y={lp.y + 2.5} textAnchor="middle" fill="#ffffff" fontSize="6" fontWeight="700">{num}</text>
+            </g>
+          );
+        })}
+
+        {/* ── 100s LOWER BOWL ── */}
+        {/* North 142-134 (CAT 2 Blue & CAT 1 Yellow) */}
+        {[142, 141, 140, 139, 138, 137, 136, 135, 134].map((num, idx) => {
+          const isCat1 = num >= 137 && num <= 139;
+          const zone = isCat1 ? 'cat1' : 'cat2';
+          const x = 224 + idx * 21.5;
+          return (
+            <g key={num} {...zoneProps(zone)}>
+              <rect x={x} y="122" width="19.5" height="24" rx="2" fill={isCat1 ? '#ece34c' : '#3b9bd9'} stroke="#ffffff" strokeWidth="1" />
+              <text x={x + 9.75} y="137" textAnchor="middle" fill={isCat1 ? '#334155' : '#ffffff'} fontSize="6.5" fontWeight="800">{num}</text>
+            </g>
+          );
+        })}
+
+        {/* South 109-117 (CAT 2 Blue & CAT 1 Yellow) */}
+        {[109, 110, 111, 112, 113, 114, 115, 116, 117].map((num, idx) => {
+          const isCat1 = num >= 112 && num <= 114;
+          const zone = isCat1 ? 'cat1' : 'cat2';
+          const x = 224 + idx * 21.5;
+          return (
+            <g key={num} {...zoneProps(zone)}>
+              <rect x={x} y="334" width="19.5" height="24" rx="2" fill={isCat1 ? '#ece34c' : '#3b9bd9'} stroke="#ffffff" strokeWidth="1" />
+              <text x={x + 9.75} y="349" textAnchor="middle" fill={isCat1 ? '#334155' : '#ffffff'} fontSize="6.5" fontWeight="800">{num}</text>
+            </g>
+          );
+        })}
+
+        {/* West 100s (CAT 3 Red) */}
+        {west100Top.map((num, idx) => {
+          const step = 42 / west100Top.length;
+          const a1 = 228 - idx * step;
+          const a2 = a1 - step + 0.8;
+          const lp = labelPos(183, 127, (a1 + a2) / 2);
+          return (
+            <g key={num} {...zoneProps('cat3')}>
+              <polygon points={arcWedge(166, 115, 200, 140, a2, a1)} fill="#e05252" stroke="#ffffff" strokeWidth="1" />
+              <text x={lp.x} y={lp.y + 2} textAnchor="middle" fill="#ffffff" fontSize="5.8" fontWeight="700">{num}</text>
+            </g>
+          );
+        })}
+        {west100Bot.map((num, idx) => {
+          const step = 42 / west100Bot.length;
+          const a1 = 176 - idx * step;
+          const a2 = a1 - step + 0.8;
+          const lp = labelPos(183, 127, (a1 + a2) / 2);
+          return (
+            <g key={num} {...zoneProps('cat3')}>
+              <polygon points={arcWedge(166, 115, 200, 140, a2, a1)} fill="#e05252" stroke="#ffffff" strokeWidth="1" />
+              <text x={lp.x} y={lp.y + 2} textAnchor="middle" fill="#ffffff" fontSize="5.8" fontWeight="700">{num}</text>
+            </g>
+          );
+        })}
+
+        {/* East 100s (CAT 3 Red) */}
+        {east100Top.map((num, idx) => {
+          const step = 42 / east100Top.length;
+          const a1 = -48 + idx * step;
+          const a2 = a1 + step - 0.8;
+          const lp = labelPos(183, 127, (a1 + a2) / 2);
+          return (
+            <g key={num} {...zoneProps('cat3')}>
+              <polygon points={arcWedge(166, 115, 200, 140, a1, a2)} fill="#e05252" stroke="#ffffff" strokeWidth="1" />
+              <text x={lp.x} y={lp.y + 2} textAnchor="middle" fill="#ffffff" fontSize="5.8" fontWeight="700">{num}</text>
+            </g>
+          );
+        })}
+        {east100Bot.map((num, idx) => {
+          const step = 42 / east100Bot.length;
+          const a1 = 6 + idx * step;
+          const a2 = a1 + step - 0.8;
+          const lp = labelPos(183, 127, (a1 + a2) / 2);
+          return (
+            <g key={num} {...zoneProps('cat3')}>
+              <polygon points={arcWedge(166, 115, 200, 140, a1, a2)} fill="#e05252" stroke="#ffffff" strokeWidth="1" />
+              <text x={lp.x} y={lp.y + 2} textAnchor="middle" fill="#ffffff" fontSize="5.8" fontWeight="700">{num}</text>
+            </g>
+          );
+        })}
+
+        {/* Corner 100s tabs (144A, 132B, 107B, 119A) */}
+        {[
+          { label: '144A', x: 192, y: 126 },
+          { label: '132B', x: 432, y: 126 },
+          { label: '107B', x: 192, y: 344 },
+          { label: '119A', x: 432, y: 344 }
+        ].map((t) => (
+          <g key={t.label} {...zoneProps('cat3')}>
+            <rect x={t.x} y={t.y} width="18" height="10" rx="2" fill="#e05252" stroke="#ffffff" strokeWidth="0.8" />
+            <text x={t.x + 9} y={t.y + 7.5} textAnchor="middle" fill="#ffffff" fontSize="5.2" fontWeight="800">{t.label}</text>
+          </g>
+        ))}
+
+        {/* FOH Booths */}
+        {[
+          { x: 162, y: 212 }, { x: 162, y: 252 },
+          { x: 464, y: 212 }, { x: 464, y: 252 }
+        ].map((f, i) => (
+          <g key={i}>
+            <rect x={f.x} y={f.y} width="14" height="18" rx="2" fill="#0f172a" />
+            <text x={f.x + 7} y={f.y + 11.5} textAnchor="middle" fill="#ffffff" fontSize="5.5" fontWeight="800">FOH</text>
+          </g>
+        ))}
+
+        {/* ── FLOOR QUADRANTS: PA (North), PB (East), PC (South), PD (West) ── */}
+        {/* PA Outer (PA14..PA8 - CAT 1 Yellow) */}
+        {['PA14', 'PA13', 'PA12', 'PA11', 'PA10', 'PA9', 'PA8'].map((sec, idx) => {
+          const x = 236 + idx * 24;
+          return (
+            <g key={sec} {...zoneProps('cat1')}>
+              <rect x={x} y="172" width="22" height="16" rx="2" fill="#ece34c" stroke="#ffffff" strokeWidth="0.8" />
+              <text x={x + 11} y="182.5" textAnchor="middle" fill="#334155" fontSize="6" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+        {/* PA Inner (PA7..PA1 - VIP Magenta) */}
+        {['PA7', 'PA6', 'PA5', 'PA4', 'PA3', 'PA2', 'PA1'].map((sec, idx) => {
+          const x = 236 + idx * 24;
+          return (
+            <g key={sec} {...zoneProps('vip')}>
+              <rect x={x} y="191" width="22" height="16" rx="2" fill="#d938c7" stroke="#ffffff" strokeWidth="0.8" />
+              <text x={x + 11} y="201.5" textAnchor="middle" fill="#ffffff" fontSize="6" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+
+        {/* PC Inner (PC1..PC7 - VIP Magenta) */}
+        {['PC1', 'PC2', 'PC3', 'PC4', 'PC5', 'PC6', 'PC7'].map((sec, idx) => {
+          const x = 236 + idx * 24;
+          return (
+            <g key={sec} {...zoneProps('vip')}>
+              <rect x={x} y="273" width="22" height="16" rx="2" fill="#d938c7" stroke="#ffffff" strokeWidth="0.8" />
+              <text x={x + 11} y="283.5" textAnchor="middle" fill="#ffffff" fontSize="6" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+        {/* PC Outer (PC8..PC14 - CAT 1 Yellow) */}
+        {['PC8', 'PC9', 'PC10', 'PC11', 'PC12', 'PC13', 'PC14'].map((sec, idx) => {
+          const x = 236 + idx * 24;
+          return (
+            <g key={sec} {...zoneProps('cat1')}>
+              <rect x={x} y="292" width="22" height="16" rx="2" fill="#ece34c" stroke="#ffffff" strokeWidth="0.8" />
+              <text x={x + 11} y="302.5" textAnchor="middle" fill="#334155" fontSize="6" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+
+        {/* PD West Floor: Inner VIP (PD1..PD7), Mid CAT 1 (PD8,10,12), Outer CAT 2 (PD9,11,13) */}
+        {['PD4', 'PD5', 'PD6', 'PD7'].map((sec, idx) => {
+          const y = 212 + idx * 14.5;
+          return (
+            <g key={sec} {...zoneProps('vip')}>
+              <rect x="220" y={y} width="20" height="12.5" rx="2" fill="#d938c7" stroke="#ffffff" strokeWidth="0.8" />
+              <text x="230" y={y + 8.5} textAnchor="middle" fill="#ffffff" fontSize="5.5" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+        {['PD1', 'PD2', 'PD3'].map((sec, idx) => {
+          const y = 218 + idx * 15;
+          return (
+            <g key={sec} {...zoneProps('vip')}>
+              <rect x="243" y={y} width="18" height="13" rx="2" fill="#d938c7" stroke="#ffffff" strokeWidth="0.8" />
+              <text x="252" y={y + 8.5} textAnchor="middle" fill="#ffffff" fontSize="5.5" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+        {['PD9', 'PD10', 'PD11', 'PD12', 'PD13'].map((sec, idx) => {
+          const y = 198 + idx * 17;
+          return (
+            <g key={sec} {...zoneProps('cat1')}>
+              <rect x="198" y={y} width="18" height="15" rx="2" fill="#ece34c" stroke="#ffffff" strokeWidth="0.8" />
+              <text x="207" y={y + 10} textAnchor="middle" fill="#334155" fontSize="5.5" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+        {['PD9', 'PD11', 'PD13'].map((sec, idx) => {
+          const y = 204 + idx * 24;
+          return (
+            <g key={`${sec}-b`} {...zoneProps('cat2')}>
+              <rect x="180" y={y} width="16" height="21" rx="2" fill="#3b9bd9" stroke="#ffffff" strokeWidth="0.8" />
+              <text x="188" y={y + 13} textAnchor="middle" fill="#ffffff" fontSize="5.2" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+
+        {/* PB East Floor: Inner VIP (PB1..PB7), Mid CAT 1 (PB8..PB10), Outer CAT 2 (PB11..PB13) */}
+        {['PB1', 'PB2', 'PB3'].map((sec, idx) => {
+          const y = 218 + idx * 15;
+          return (
+            <g key={sec} {...zoneProps('vip')}>
+              <rect x="379" y={y} width="18" height="13" rx="2" fill="#d938c7" stroke="#ffffff" strokeWidth="0.8" />
+              <text x="388" y={y + 8.5} textAnchor="middle" fill="#ffffff" fontSize="5.5" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+        {['PB4', 'PB5', 'PB6', 'PB7'].map((sec, idx) => {
+          const y = 212 + idx * 14.5;
+          return (
+            <g key={sec} {...zoneProps('vip')}>
+              <rect x="400" y={y} width="20" height="12.5" rx="2" fill="#d938c7" stroke="#ffffff" strokeWidth="0.8" />
+              <text x="410" y={y + 8.5} textAnchor="middle" fill="#ffffff" fontSize="5.5" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+        {['PB8', 'PB9', 'PB10'].map((sec, idx) => {
+          const y = 204 + idx * 24;
+          return (
+            <g key={sec} {...zoneProps('cat1')}>
+              <rect x="424" y={y} width="16" height="21" rx="2" fill="#ece34c" stroke="#ffffff" strokeWidth="0.8" />
+              <text x="432" y={y + 13} textAnchor="middle" fill="#334155" fontSize="5.2" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+        {['PB11', 'PB12', 'PB13'].map((sec, idx) => {
+          const y = 204 + idx * 24;
+          return (
+            <g key={sec} {...zoneProps('cat2')}>
+              <rect x="442" y={y} width="16" height="21" rx="2" fill="#3b9bd9" stroke="#ffffff" strokeWidth="0.8" />
+              <text x={450} y={y + 13} textAnchor="middle" fill="#ffffff" fontSize="5.2" fontWeight="800">{sec}</text>
+            </g>
+          );
+        })}
+
+        {/* ── 360° CENTER STAGE & X-SHAPED CATWALKS ── */}
+        <g>
+          {/* 4 Diagonal X Catwalks */}
+          <line x1="296" y1="226" x2="225" y2="195" stroke="#0f172a" strokeWidth="7" strokeLinecap="round" />
+          <line x1="296" y1="226" x2="225" y2="195" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" />
+          <line x1="344" y1="226" x2="415" y2="195" stroke="#0f172a" strokeWidth="7" strokeLinecap="round" />
+          <line x1="344" y1="226" x2="415" y2="195" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" />
+          <line x1="296" y1="254" x2="225" y2="285" stroke="#0f172a" strokeWidth="7" strokeLinecap="round" />
+          <line x1="296" y1="254" x2="225" y2="285" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" />
+          <line x1="344" y1="254" x2="415" y2="285" stroke="#0f172a" strokeWidth="7" strokeLinecap="round" />
+          <line x1="344" y1="254" x2="415" y2="285" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" />
+
+          {/* Center Stage Circle */}
+          <circle cx="320" cy="240" r="30" fill="#ffffff" stroke="#0f172a" strokeWidth="2.5" />
+          <text x="320" y="244" textAnchor="middle" fill="#0f172a" fontSize="11" fontWeight="900" letterSpacing="1.5">STAGE</text>
+        </g>
+
+        {/* Bottom Note */}
+        <text x="320" y="466" textAnchor="middle" fill="#64748b" fontSize="7" fontWeight="600">
+          Seat plan is not drawn to scale | Colour indicates price category | Ticket prices exclude booking fees
+        </text>
+      </svg>
+    );
+  };
 
   // 3. Singapore Indoor Stadium — Diamond Center Stage (BOYNEXTDOOR Style)
   const renderIndoorDiamond = () => (

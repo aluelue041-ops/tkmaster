@@ -12,6 +12,7 @@ const EventSchema = new mongoose.Schema({
   mapLink: { type: String },
   rowLabelType: { type: String, enum: ['numbers', 'letters'], default: 'numbers' }, // Admin toggle for row labels
   venueLayout: { type: String, default: 'concert-oval' },
+  ticketingStyle: { type: String, enum: ['ticketmaster-us', 'ticketmaster-sg'], default: 'ticketmaster-us' },
   seatConfig: { type: mongoose.Schema.Types.Mixed }, // Store the category configuration
   bookedSeats: [{ type: String }],                 // stores "sectionId:row-seat" for real-time availability
   createdAt: { type: Date, default: Date.now }

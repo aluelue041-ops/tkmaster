@@ -39,15 +39,16 @@ export const STADIUM_LAYOUTS = {
     venueName: 'Singapore National Stadium',
     badge: '360° In-the-Round',
     image: '/images/stadiums/bts-national-360.jpg',
-    description: 'Full 360-degree oval stadium with central stage and 4-way diagonal X catwalks, surrounded by VIP floor pens and multi-tier concentric bowls.',
+    ticketingStyle: 'ticketmaster-sg',
+    description: 'Full 360-degree oval stadium with central stage and 4-way diagonal X catwalks, surrounded by VIP floor pens (PA/PB/PC/PD) and multi-tier concentric bowls (100s, 400s, 600s).',
     categories: [
-      { id: 'vip', name: 'VIP Floor Surround', color: '#d946ef', isGA: false, multiplier: 4.8, defaultPrice: 388 },
-      { id: 'cat1', name: 'CAT 1 (Inner Floor PA/PB/PC/PD)', color: '#eab308', isGA: false, multiplier: 4.1, defaultPrice: 328 },
-      { id: 'cat2', name: 'CAT 2 (Mid Floor Blocks)', color: '#38bdf8', isGA: false, multiplier: 3.6, defaultPrice: 288 },
-      { id: 'cat3', name: 'CAT 3 (Lower Bowl 100s)', color: '#f43f5e', isGA: false, multiplier: 3.0, defaultPrice: 238 },
-      { id: 'cat4', name: 'CAT 4 (Mid Bowl 400s)', color: '#22c55e', isGA: false, multiplier: 2.6, defaultPrice: 208 },
-      { id: 'cat5', name: 'CAT 5 (Upper Bowl 600s)', color: '#f97316', isGA: false, multiplier: 2.1, defaultPrice: 168 },
-      { id: 'cat6', name: 'CAT 6 (Upper Corner 600s)', color: '#a855f7', isGA: false, multiplier: 1.85, defaultPrice: 148 }
+      { id: 'vip', name: 'VIP (Floor PA1-7, PB1-7, PC1-7, PD1-7)', color: '#d938c7', isGA: false, multiplier: 4.85, defaultPrice: 388 },
+      { id: 'cat1', name: 'CAT 1 (Floor PA8-14, PC8-14 & 112-114, 137-139)', color: '#ece34c', isGA: false, multiplier: 4.1, defaultPrice: 328 },
+      { id: 'cat2', name: 'CAT 2 (PB11-13, PD11-13 & 109-111, 115-117, 134-136, 140-142)', color: '#3b9bd9', isGA: false, multiplier: 3.6, defaultPrice: 288 },
+      { id: 'cat3', name: 'CAT 3 (101-107B, 119A-132B, 144A-150 & 408-418, 433-443)', color: '#e05252', isGA: false, multiplier: 2.975, defaultPrice: 238 },
+      { id: 'cat4', name: 'CAT 4 (405-407, 419-432, 444-446)', color: '#66b84d', isGA: false, multiplier: 2.6, defaultPrice: 208 },
+      { id: 'cat5', name: 'CAT 5 (608-618, 633-643)', color: '#d98d32', isGA: false, multiplier: 2.1, defaultPrice: 168 },
+      { id: 'cat6', name: 'CAT 6 (606-607, 619-620, 631-632, 644-645)', color: '#a370d6', isGA: false, multiplier: 1.85, defaultPrice: 148 }
     ],
     defaultSeatConfig: {
       vip: { rows: 12, seats: 25, enabled: true },
