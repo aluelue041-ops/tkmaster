@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { STADIUM_LAYOUTS, getLayoutById } from '../utils/stadiumLayouts';
+import { STADIUM_LAYOUTS, getLayoutById, getEffectiveCategories } from '../utils/stadiumLayouts';
 
 /**
  * VenueSeatMap - Renders vector interactive stadium layouts matching real-world concert venues:
@@ -16,6 +16,8 @@ export default function VenueSeatMap({
   onZoneClick = () => {},
   interactive = true,
   seatConfig = null,
+  customLayout = null,
+  onMapClick = null,
   showLegend = true,
   basePrice = 80,
   currency = '$',
@@ -24,7 +26,10 @@ export default function VenueSeatMap({
   const [hoveredZone, setHoveredZone] = useState(null);
   const [viewType, setViewType] = useState('real'); // 'real' for real stadium poster layout, 'schematic' for vector
   const [isZoomed, setIsZoomed] = useState(false);
+  const isCustom = layout === 'custom' || Boolean(customLayout?.image);
   const layoutData = getLayoutById(layout);
+  const effectiveCategories = getEffectiveCategories(layout, customLayout);
+  const activeImage = isCustom ? customLayout?.image : layoutData.image;
 
   const getZoneOpacity = (zoneId) => {
     if (activeZone === 'All' && !hoveredZone) return 1;
@@ -1115,15 +1120,16 @@ export default function VenueSeatMap({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
         <div>
           <span style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#6366f1', letterSpacing: '1px' }}>
-            {layoutData.venueName}
+            {isCustom ? 'Custom Venue Seat Map' : layoutData.venueName}
           </span>
           <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc' }}>
-            {layoutData.name}
+            {isCustom ? (customLayout?.title || 'Interactive Custom Seat Map') : layoutData.name}
           </div>
         </div>
 
         {/* View Mode Toggle: Real Stadium Layout vs Vector Blueprint */}
-        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+        {!isCustom && (
+          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
           <button
             type="button"
             onClick={() => setViewType('real')}
@@ -1150,7 +1156,8 @@ export default function VenueSeatMap({
           >
             📐 Blueprint
           </button>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Main Display Container */}
@@ -1159,11 +1166,98 @@ export default function VenueSeatMap({
         border: '1px solid rgba(255,255,255,0.12)', background: '#05070e',
         boxShadow: '0 8px 30px rgba(0,0,0,0.5)'
       }}>
-        {viewType === 'real' && layoutData.image ? (
+        {isCustom ? (
+          activeImage ? (
+            <div style={{ position: 'relative', textAlign: 'center', padding: '12px', background: '#04060c' }}>
+              <div
+                style={{ position: 'relative', display: 'inline-block', width: '100%' }}
+                onClick={(e) => {
+                  if (!onMapClick) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const x = Number((((e.clientX - rect.left) / rect.width) * 100).toFixed(1));
+                  const y = Number((((e.clientY - rect.top) / rect.height) * 100).toFixed(1));
+                  onMapClick({ x, y });
+                }}
+              >
+                <img
+                  src={activeImage}
+                  alt="Custom Seat Map"
+                  style={{
+                    width: '100%',
+                    maxHeight: '480px',
+                    objectFit: 'contain',
+                    display: 'block',
+                    margin: '0 auto',
+                    borderRadius: '8px',
+                    cursor: onMapClick ? 'crosshair' : 'zoom-in'
+                  }}
+                  onClick={() => { if (!onMapClick) setIsZoomed(true); }}
+                />
+                {/* Interactive Hotspot Pins */}
+                {(customLayout?.hotspots || []).map((hs) => {
+                  const cat = effectiveCategories.find((c) => c.id === hs.categoryId);
+                  const isActive = activeZone === 'All' || activeZone === hs.categoryId;
+                  return (
+                    <button
+                      key={hs.id}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleZoneClick(hs.categoryId);
+                      }}
+                      onMouseEnter={() => setHoveredZone(hs.categoryId)}
+                      onMouseLeave={() => setHoveredZone(null)}
+                      style={{
+                        position: 'absolute',
+                        left: `${hs.x}%`,
+                        top: `${hs.y}%`,
+                        transform: 'translate(-50%, -50%)',
+                        backgroundColor: cat?.color || '#6366f1',
+                        color: '#ffffff',
+                        border: activeZone === hs.categoryId ? '2px solid #ffffff' : '1.5px solid rgba(15,23,42,0.85)',
+                        borderRadius: '999px',
+                        padding: '4px 10px',
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        cursor: interactive ? 'pointer' : 'default',
+                        opacity: isActive ? 1 : 0.35,
+                        boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
+                        whiteSpace: 'nowrap',
+                        zIndex: 5,
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      {hs.label || cat?.name || 'Zone'}
+                    </button>
+                  );
+                })}
+              </div>
+              {!onMapClick && (
+                <div
+                  onClick={() => setIsZoomed(true)}
+                  style={{
+                    position: 'absolute', bottom: '16px', right: '16px',
+                    background: 'rgba(15, 23, 42, 0.85)', color: '#f8fafc',
+                    padding: '6px 14px', borderRadius: '20px', fontSize: '11px', fontWeight: 700,
+                    cursor: 'pointer', border: '1px solid rgba(255,255,255,0.2)',
+                    backdropFilter: 'blur(8px)', boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+                    display: 'flex', alignItems: 'center', gap: '6px'
+                  }}
+                >
+                  <span>🔍 Click to View Full Resolution</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div style={{ padding: '48px 20px', textAlign: 'center', color: '#94a3b8', fontSize: '13px' }}>
+              Upload or paste a seat map image above and click <strong>Auto-Scan Seat Map</strong> to detect zones and allocate seats.
+            </div>
+          )
+        ) : viewType === 'real' && activeImage ? (
           /* 📸 REAL OFFICIAL STADIUM POSTER LAYOUT */
           <div style={{ position: 'relative', textAlign: 'center', padding: '12px', background: '#04060c' }}>
             <img
-              src={layoutData.image}
+              src={activeImage}
               alt={layoutData.name}
               style={{
                 width: '100%',
@@ -1201,7 +1295,7 @@ export default function VenueSeatMap({
       </div>
 
       {/* Fullscreen Zoom Modal */}
-      {isZoomed && layoutData.image && (
+      {isZoomed && activeImage && (
         <div 
           onClick={() => setIsZoomed(false)}
           style={{
@@ -1213,27 +1307,27 @@ export default function VenueSeatMap({
         >
           <div style={{ position: 'relative', maxWidth: '96vw', maxHeight: '92vh', textAlign: 'center' }}>
             <img 
-              src={layoutData.image} 
-              alt={layoutData.name} 
+              src={activeImage} 
+              alt={isCustom ? 'Custom Seat Map' : layoutData.name} 
               style={{ maxWidth: '100%', maxHeight: '86vh', objectFit: 'contain', borderRadius: '12px', boxShadow: '0 12px 48px rgba(0,0,0,0.9)' }} 
             />
             <div style={{ marginTop: '12px', color: '#cbd5e1', fontSize: '13px', fontWeight: 600 }}>
-              {layoutData.name} • <span style={{ color: '#94a3b8' }}>Click anywhere to close full screen view</span>
+              {isCustom ? 'Custom Seat Map' : layoutData.name} • <span style={{ color: '#94a3b8' }}>Click anywhere to close full screen view</span>
             </div>
           </div>
         </div>
       )}
 
       {/* Color Legend & Category List */}
-      {showLegend && layoutData.categories && (
+      {showLegend && effectiveCategories.length > 0 && (
         <div style={{ 
           display: 'flex', flexWrap: 'wrap', gap: '8px 14px', justifyContent: 'center', 
           marginTop: '14px', padding: '10px 12px', background: 'rgba(255,255,255,0.03)', borderRadius: '10px' 
         }}>
-          {layoutData.categories.map((cat) => {
+          {effectiveCategories.map((cat) => {
             const isSelected = activeZone === cat.id;
-            const price = Math.round((Number(basePrice) || 80) * (cat.multiplier || 1));
-            const formattedPrice = cat.priceLabel ? cat.priceLabel : `${currency}${price}`;
+            const price = cat.price !== undefined ? Number(cat.price) : Math.round((Number(basePrice) || 80) * (cat.multiplier || 1));
+            const formattedPrice = cat.priceLabel ? `${currency}${cat.priceLabel}` : `${currency}${price}`;
             return (
               <button
                 key={cat.id}

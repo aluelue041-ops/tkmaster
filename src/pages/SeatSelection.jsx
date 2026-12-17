@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ChevronLeft, Check, Plus, Minus, Smartphone, X, ShieldCheck } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { STADIUM_LAYOUTS, getLayoutById, generateSectionsForLayout } from '../utils/stadiumLayouts';
+import { STADIUM_LAYOUTS, getEffectiveCategories, generateSectionsForLayout } from '../utils/stadiumLayouts';
 import VenueSeatMap from '../components/VenueSeatMap';
 
 export default function SeatSelection() {
@@ -64,6 +64,9 @@ export default function SeatSelection() {
 
   const generateSections = (base) => {
     const layoutKey = event?.venueLayout || 'indoor-runway';
+    if (layoutKey === 'custom' || event?.customLayout?.categories?.length > 0) {
+      return generateSectionsForLayout('custom', base, event?.seatConfig, event?.customLayout);
+    }
     if (STADIUM_LAYOUTS[layoutKey]) {
       return generateSectionsForLayout(layoutKey, base, event?.seatConfig);
     }
@@ -478,6 +481,7 @@ export default function SeatSelection() {
                 basePrice={basePrice}
                 currency={currency}
                 seatConfig={event?.seatConfig}
+                customLayout={event?.customLayout}
                 activeZone={activeZone}
                 onZoneClick={setActiveZone}
                 interactive={true}
@@ -487,8 +491,8 @@ export default function SeatSelection() {
 
             {/* Zone Filter Chips */}
             <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', padding: '14px 0 4px', scrollbarWidth: 'none' }}>
-              {['All', ...(getLayoutById(event?.venueLayout || 'indoor-runway').categories || []).map(c => c.id)].map(zone => {
-                const layoutCats = getLayoutById(event?.venueLayout || 'indoor-runway').categories || [];
+              {['All', ...getEffectiveCategories(event?.venueLayout || 'indoor-runway', event?.customLayout).map(c => c.id)].map(zone => {
+                const layoutCats = getEffectiveCategories(event?.venueLayout || 'indoor-runway', event?.customLayout);
                 const catObj = layoutCats.find(c => c.id === zone);
                 const label = zone === 'All' ? 'All Sections' : (catObj ? catObj.name : zone);
                 

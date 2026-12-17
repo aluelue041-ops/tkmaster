@@ -4,6 +4,7 @@ import { Users, Ticket, Calendar, Trash2, Plus, Eye, Layers } from 'lucide-react
 import { toast } from 'react-toastify';
 import { getMapIframeSrc } from '../utils/mapUtils';
 import { STADIUM_LAYOUTS, getLayoutById } from '../utils/stadiumLayouts';
+import { scanSeatMapImage, compressImageToDataUrl } from '../utils/seatMapScanner';
 import VenueSeatMap from '../components/VenueSeatMap';
 
 export default function AdminDashboard() {
@@ -19,12 +20,15 @@ export default function AdminDashboard() {
     saleType: 'Weverse Presale',
     venueLayout: 'national-360',
     ticketingStyle: 'ticketmaster-sg',
-    seatConfig: STADIUM_LAYOUTS['national-360'].defaultSeatConfig
+    seatConfig: STADIUM_LAYOUTS['national-360'].defaultSeatConfig,
+    customLayout: null
   };
   const [newEvent, setNewEvent] = useState(DEFAULT_EVENT);
   const [editingEventId, setEditingEventId] = useState(null);
   const [previewActiveZone, setPreviewActiveZone] = useState('All');
   const [showLayoutConfig, setShowLayoutConfig] = useState(false);
+  const [scanningMap, setScanningMap] = useState(false);
+  const [placingHotspotCatId, setPlacingHotspotCatId] = useState(null);
   const [loading, setLoading] = useState(true);
 
   // Search & Filter States
@@ -266,6 +270,7 @@ export default function AdminDashboard() {
       venueLayout: event.venueLayout || 'concert-oval',
       ticketingStyle: event.ticketingStyle || 'ticketmaster-us',
       seatConfig: event.seatConfig || DEFAULT_EVENT.seatConfig,
+      customLayout: event.customLayout || null,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -717,7 +722,277 @@ export default function AdminDashboard() {
                         </div>
                       );
                     })}
+
+                    {/* Custom Seat Map (Auto-Scan) Card */}
+                    <div
+                      onClick={() => {
+                        setNewEvent(prev => ({
+                          ...prev,
+                          venueLayout: 'custom',
+                          customLayout: prev.customLayout || {
+                            image: '',
+                            categories: [],
+                            hotspots: []
+                          }
+                        }));
+                        setPreviewActiveZone('All');
+                      }}
+                      style={{
+                        padding: '12px',
+                        borderRadius: '10px',
+                        cursor: 'pointer',
+                        border: newEvent.venueLayout === 'custom' ? '2px solid #10b981' : '1px dashed rgba(16,185,129,0.45)',
+                        background: newEvent.venueLayout === 'custom' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(0,0,0,0.3)',
+                        transition: 'all 0.2s ease',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '4px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#34d399' }}>
+                          Auto-Scan & Allocate
+                        </span>
+                        {newEvent.venueLayout === 'custom' && (
+                          <span style={{ fontSize: '10px', fontWeight: 700, padding: '2px 6px', borderRadius: '4px', background: '#10b981', color: 'white' }}>
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#f8fafc', marginTop: '4px' }}>
+                        🔍 Custom Seat Map
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                        Upload any seat map to auto-detect zones & allocate seats
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Custom Seat Map Auto-Scanner & Builder */}
+                  {newEvent.venueLayout === 'custom' && (
+                    <div style={{ background: 'rgba(16, 185, 129, 0.07)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '12px', padding: '14px', marginBottom: '16px' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#34d399', marginBottom: '10px' }}>
+                        🔍 Custom Seat Map Auto-Scanner & Seat Allocator
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                        <input
+                          type="text"
+                          placeholder="Paste seat map image URL or upload file..."
+                          value={newEvent.customLayout?.image || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setNewEvent(prev => ({
+                              ...prev,
+                              customLayout: { ...(prev.customLayout || { categories: [], hotspots: [] }), image: val }
+                            }));
+                          }}
+                          style={{ flex: 2, minWidth: '220px', padding: '10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(0,0,0,0.4)', color: 'white', fontSize: '12px' }}
+                        />
+                        <label style={{ padding: '10px 14px', borderRadius: '8px', background: 'rgba(255,255,255,0.1)', color: 'white', fontSize: '12px', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
+                          📁 Upload Map
+                          <input
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              try {
+                                const dataUrl = await compressImageToDataUrl(file);
+                                const scanned = await scanSeatMapImage(dataUrl);
+                                setNewEvent(prev => ({
+                                  ...prev,
+                                  customLayout: {
+                                    ...(prev.customLayout || {}),
+                                    image: dataUrl,
+                                    categories: scanned.categories,
+                                    hotspots: scanned.hotspots
+                                  }
+                                }));
+                                toast.success(`Scanned ${scanned.categories.length} seating zones & allocated seats!`);
+                              } catch (err) {
+                                toast.error(err.message);
+                              }
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          disabled={scanningMap || !newEvent.customLayout?.image}
+                          onClick={async () => {
+                            setScanningMap(true);
+                            try {
+                              const scanned = await scanSeatMapImage(newEvent.customLayout.image);
+                              setNewEvent(prev => ({
+                                ...prev,
+                                customLayout: {
+                                  ...(prev.customLayout || {}),
+                                  categories: scanned.categories,
+                                  hotspots: scanned.hotspots
+                                }
+                              }));
+                              toast.success(`Auto-detected ${scanned.categories.length} zones and allocated seats!`);
+                            } catch (err) {
+                              toast.error(err.message);
+                            } finally {
+                              setScanningMap(false);
+                            }
+                          }}
+                          style={{
+                            padding: '10px 16px', borderRadius: '8px', border: 'none',
+                            background: '#10b981', color: 'white', fontSize: '12px', fontWeight: 700,
+                            cursor: scanningMap || !newEvent.customLayout?.image ? 'not-allowed' : 'pointer',
+                            opacity: scanningMap || !newEvent.customLayout?.image ? 0.6 : 1
+                          }}
+                        >
+                          {scanningMap ? 'Scanning...' : '✨ Auto-Scan Seat Map'}
+                        </button>
+                      </div>
+
+                      {placingHotspotCatId && (
+                        <div style={{ marginBottom: '10px', padding: '8px 12px', borderRadius: '8px', background: 'rgba(99,102,241,0.2)', border: '1px solid #6366f1', fontSize: '12px', color: '#c7d2fe', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span>📍 Click anywhere on the seat map preview below to place the hotspot for <strong>{newEvent.customLayout?.categories?.find(c => c.id === placingHotspotCatId)?.name}</strong></span>
+                          <button type="button" onClick={() => setPlacingHotspotCatId(null)} style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer', fontWeight: 700 }}>Cancel</button>
+                        </div>
+                      )}
+
+                      {/* Detected Categories & Seat Allocation Editor */}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {(newEvent.customLayout?.categories || []).map((cat, idx) => (
+                          <div key={cat.id} style={{ display: 'grid', gridTemplateColumns: '32px 1.2fr 90px 1.6fr 70px 70px auto auto', gap: '6px', alignItems: 'center', background: 'rgba(0,0,0,0.35)', padding: '8px', borderRadius: '8px' }}>
+                            <input
+                              type="color"
+                              value={cat.color || '#6366f1'}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setNewEvent(prev => {
+                                  const cats = [...(prev.customLayout?.categories || [])];
+                                  cats[idx] = { ...cats[idx], color: val };
+                                  return { ...prev, customLayout: { ...prev.customLayout, categories: cats } };
+                                });
+                              }}
+                              style={{ width: '28px', height: '28px', border: 'none', background: 'none', cursor: 'pointer' }}
+                            />
+                            <input
+                              type="text"
+                              placeholder="Zone Name"
+                              value={cat.name}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setNewEvent(prev => {
+                                  const cats = [...(prev.customLayout?.categories || [])];
+                                  cats[idx] = { ...cats[idx], name: val };
+                                  const hs = (prev.customLayout?.hotspots || []).map(h => h.categoryId === cat.id ? { ...h, label: val } : h);
+                                  return { ...prev, customLayout: { ...prev.customLayout, categories: cats, hotspots: hs } };
+                                });
+                              }}
+                              style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.06)', color: 'white', fontSize: '12px' }}
+                            />
+                            <input
+                              type="number"
+                              placeholder="Price"
+                              value={cat.price}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setNewEvent(prev => {
+                                  const cats = [...(prev.customLayout?.categories || [])];
+                                  cats[idx] = { ...cats[idx], price: val };
+                                  return { ...prev, customLayout: { ...prev.customLayout, categories: cats } };
+                                });
+                              }}
+                              style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.06)', color: 'white', fontSize: '12px' }}
+                            />
+                            <input
+                              type="text"
+                              placeholder="Sections (e.g. PA1, PA2, PA3)"
+                              value={cat.sectionCodesText || ''}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setNewEvent(prev => {
+                                  const cats = [...(prev.customLayout?.categories || [])];
+                                  cats[idx] = { ...cats[idx], sectionCodesText: val };
+                                  return { ...prev, customLayout: { ...prev.customLayout, categories: cats } };
+                                });
+                              }}
+                              style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.06)', color: 'white', fontSize: '12px' }}
+                            />
+                            <input
+                              type="number"
+                              title="Rows"
+                              placeholder="Rows"
+                              value={cat.rows}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setNewEvent(prev => {
+                                  const cats = [...(prev.customLayout?.categories || [])];
+                                  cats[idx] = { ...cats[idx], rows: val };
+                                  return { ...prev, customLayout: { ...prev.customLayout, categories: cats } };
+                                });
+                              }}
+                              style={{ padding: '6px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.06)', color: 'white', fontSize: '12px' }}
+                            />
+                            <input
+                              type="number"
+                              title="Seats per row"
+                              placeholder="Seats"
+                              value={cat.seats}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setNewEvent(prev => {
+                                  const cats = [...(prev.customLayout?.categories || [])];
+                                  cats[idx] = { ...cats[idx], seats: val };
+                                  return { ...prev, customLayout: { ...prev.customLayout, categories: cats } };
+                                });
+                              }}
+                              style={{ padding: '6px', borderRadius: '6px', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.06)', color: 'white', fontSize: '12px' }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setPlacingHotspotCatId(cat.id)}
+                              style={{ padding: '6px 8px', borderRadius: '6px', border: '1px solid rgba(99,102,241,0.5)', background: placingHotspotCatId === cat.id ? '#6366f1' : 'rgba(99,102,241,0.15)', color: 'white', fontSize: '11px', cursor: 'pointer' }}
+                            >
+                              📍 Pin
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNewEvent(prev => ({
+                                  ...prev,
+                                  customLayout: {
+                                    ...prev.customLayout,
+                                    categories: (prev.customLayout?.categories || []).filter(c => c.id !== cat.id),
+                                    hotspots: (prev.customLayout?.hotspots || []).filter(h => h.categoryId !== cat.id)
+                                  }
+                                }));
+                              }}
+                              style={{ padding: '6px 8px', borderRadius: '6px', border: 'none', background: 'rgba(239,68,68,0.2)', color: '#fca5a5', fontSize: '11px', cursor: 'pointer' }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const id = `zone_${Date.now()}`;
+                            setNewEvent(prev => ({
+                              ...prev,
+                              customLayout: {
+                                ...(prev.customLayout || { image: '', hotspots: [] }),
+                                categories: [
+                                  ...(prev.customLayout?.categories || []),
+                                  { id, name: `CAT ${(prev.customLayout?.categories?.length || 0) + 1}`, color: '#6366f1', price: 188, isGA: false, rows: 10, seats: 24, sectionCodesText: '' }
+                                ]
+                              }
+                            }));
+                          }}
+                          style={{ alignSelf: 'flex-start', padding: '6px 12px', borderRadius: '6px', border: '1px dashed rgba(255,255,255,0.25)', background: 'transparent', color: '#cbd5e1', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          + Add Zone / Category
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* 🏟️ LIVE INTERACTIVE STADIUM MAP PREVIEW */}
                   <div style={{ background: '#0b1120', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)', marginBottom: '16px' }}>
@@ -746,6 +1021,25 @@ export default function AdminDashboard() {
                       basePrice={newEvent.basePrice}
                       currency={newEvent.currency}
                       seatConfig={newEvent.seatConfig}
+                      customLayout={newEvent.customLayout}
+                      onMapClick={placingHotspotCatId ? ({ x, y }) => {
+                        setNewEvent(prev => {
+                          const cat = prev.customLayout?.categories?.find(c => c.id === placingHotspotCatId);
+                          const existing = prev.customLayout?.hotspots || [];
+                          const filtered = existing.filter(h => h.categoryId !== placingHotspotCatId);
+                          return {
+                            ...prev,
+                            customLayout: {
+                              ...prev.customLayout,
+                              hotspots: [
+                                ...filtered,
+                                { id: `hs_${placingHotspotCatId}`, categoryId: placingHotspotCatId, label: cat?.name || 'Zone', x, y }
+                              ]
+                            }
+                          };
+                        });
+                        setPlacingHotspotCatId(null);
+                      } : null}
                       activeZone={previewActiveZone}
                       onZoneClick={setPreviewActiveZone}
                       interactive={true}

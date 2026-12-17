@@ -273,7 +273,63 @@ export const getLayoutById = (layoutId) => {
   return STADIUM_LAYOUTS[layoutId] || STADIUM_LAYOUTS['indoor-runway'];
 };
 
-export const generateSectionsForLayout = (layoutId, basePrice, seatConfig) => {
+export const getEffectiveCategories = (layoutId, customLayout) => {
+  if ((layoutId === 'custom' || customLayout?.categories?.length > 0) && customLayout?.categories) {
+    return customLayout.categories.map((cat) => ({
+      ...cat,
+      priceLabel: cat.price !== undefined ? `${cat.price}` : undefined
+    }));
+  }
+  return getLayoutById(layoutId).categories || [];
+};
+
+export const generateSectionsForLayout = (layoutId, basePrice, seatConfig, customLayout = null) => {
+  if ((layoutId === 'custom' || customLayout?.categories?.length > 0) && customLayout?.categories) {
+    const list = [];
+    customLayout.categories.forEach((cat) => {
+      const price = Number(cat.price) || Number(basePrice) || 80;
+      const codes = (cat.sectionCodesText || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (codes.length > 0) {
+        codes.forEach((code) => {
+          list.push({
+            id: `${cat.id}_${code}`,
+            zoneId: cat.id,
+            name: `${code} (${cat.name})`,
+            ticketName: code,
+            ticketType: cat.name,
+            price,
+            color: cat.color || '#6366f1',
+            isGA: !!cat.isGA,
+            config: {
+              rows: cat.isGA ? 0 : (Number(cat.rows) || 10),
+              seats: cat.isGA ? 0 : (Number(cat.seats) || 24)
+            }
+          });
+        });
+      } else {
+        list.push({
+          id: cat.id,
+          zoneId: cat.id,
+          name: cat.name,
+          ticketName: cat.name,
+          ticketType: cat.name,
+          price,
+          color: cat.color || '#6366f1',
+          isGA: !!cat.isGA,
+          config: {
+            rows: cat.isGA ? 0 : (Number(cat.rows) || 10),
+            seats: cat.isGA ? 0 : (Number(cat.seats) || 24)
+          }
+        });
+      }
+    });
+    return list;
+  }
+
   const layout = getLayoutById(layoutId);
   const base = Number(basePrice) || 80;
   const list = [];
