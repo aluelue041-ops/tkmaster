@@ -1394,6 +1394,29 @@ export default function MyTickets() {
                       purchaseDate={selectedOrder.purchaseDate}
                     />
                   ))}
+
+                  {/* Map & Directions */}
+                  <div style={{ border: '1px solid #eee', borderRadius: '12px', overflow: 'hidden', backgroundColor: 'white', margin: '16px' }}>
+                    <iframe
+                      width="100%"
+                      height="220"
+                      frameBorder="0"
+                      style={{ border: 0, display: 'block' }}
+                      src={getMapIframeSrc(eventMeta?.location, eventMeta?.mapLink)}
+                      allowFullScreen
+                      title="Event Location"
+                    ></iframe>
+                    <button
+                      className="interactive-btn"
+                      onClick={() => window.open(getDirectionsUrl(eventMeta?.location, eventMeta?.mapLink), '_blank')}
+                      style={{ width: '100%', padding: '16px', border: 'none', backgroundColor: '#f0f0f0', color: '#111', fontSize: '16px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                      onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#e0e0e0'}
+                      onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#f0f0f0'}
+                    >
+                      <Navigation size={18} color="#111" />
+                      Get Directions
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
