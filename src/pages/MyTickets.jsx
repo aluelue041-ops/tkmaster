@@ -1130,28 +1130,6 @@ export default function MyTickets() {
 
       return (
         <div className="sg-fullscreen-view" style={{ color: '#1f2937', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}>
-          {/* Clean Top Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', backgroundColor: '#ffffff', borderBottom: '1px solid #f1f5f9', position: 'sticky', top: 0, zIndex: 20 }}>
-            <button
-              onClick={() => {
-                setSelectedOrder(null);
-                setTicketingStyleOverride(null);
-                setSgShowMobileTicket(false);
-              }}
-              style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'none', border: 'none', color: '#1f2937', fontSize: '14px', fontWeight: 600, cursor: 'pointer', padding: '4px 0' }}
-            >
-              <ChevronLeft size={20} color="#1f2937" />
-              <span>Back</span>
-            </button>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>ticketmaster.sg</span>
-            <button
-              onClick={() => setTicketingStyleOverride('ticketmaster-us')}
-              style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 10px', fontSize: '11px', fontWeight: 600, color: '#475569', cursor: 'pointer' }}
-            >
-              US Style
-            </button>
-          </div>
-
           {/* Purchase Information Container */}
           <div style={{ maxWidth: '540px', margin: '0 auto', padding: '16px 20px 92px' }}>
             <div style={{ fontSize: '12px', color: '#9ca3af', fontWeight: 500, marginBottom: '6px' }}>
