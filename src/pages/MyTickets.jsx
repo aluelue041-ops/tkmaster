@@ -1125,7 +1125,7 @@ export default function MyTickets() {
       const isPending = selectedOrder.status === 'Pending';
 
       return (
-        <div style={{ minHeight: '100vh', backgroundColor: '#ffffff', color: '#1f2937', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}>
+        <div className="ticket-order-detail" style={{ minHeight: '100vh', backgroundColor: '#ffffff', color: '#1f2937', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}>
           {/* Top Navigation Bar */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#ffffff', position: 'sticky', top: 0, zIndex: 20 }}>
             <button
@@ -1324,18 +1324,56 @@ export default function MyTickets() {
 
           {/* Mobile Ticket Modal when "View Mobile Ticket" is clicked */}
           {sgShowMobileTicket && (
-            <div style={{
-              position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.75)', zIndex: 9999,
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '16px', overflowY: 'auto'
-            }}>
-              <div style={{ width: '100%', maxWidth: '440px', backgroundColor: '#ffffff', borderRadius: '16px', overflow: 'hidden', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 16px', backgroundColor: '#0256b6', color: '#ffffff' }}>
+            <div className="sg-mobile-ticket-overlay">
+              <div className="sg-mobile-ticket-card">
+                <div className="sg-mobile-ticket-header">
                   <span style={{ fontWeight: 700, fontSize: '15px' }}>Mobile Ticket • {selectedOrder.eventTitle}</span>
                   <button onClick={() => setSgShowMobileTicket(false)} style={{ background: 'none', border: 'none', color: '#ffffff', cursor: 'pointer', display: 'flex' }}>
                     <X size={20} />
                   </button>
                 </div>
-                <div style={{ overflowY: 'auto', padding: '12px 0' }}>
+                <div className="sg-mobile-ticket-body">
+                  {/* Event Banner (full-screen mobile view) */}
+                  <div className="sg-mobile-ticket-banner">
+                    <div className="ticket-image-container" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+                      {image ? (
+                        <img
+                          src={image}
+                          alt={selectedOrder.eventTitle}
+                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"; }}
+                        />
+                      ) : (
+                        <div style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', background: 'linear-gradient(135deg, #0f172a, #1e293b)' }} />
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => setSgShowMobileTicket(false)}
+                      style={{ position: 'absolute', top: '16px', left: '16px', width: '40px', height: '40px', borderRadius: '50%', backgroundColor: 'rgba(0,0,0,0.6)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 10 }}
+                    >
+                      <ChevronLeft size={24} color="white" />
+                    </button>
+
+                    <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 10 }}>
+                      <div style={{ display: 'inline-block', background: '#111', color: '#ffffff', padding: '8px 16px', borderRadius: '10px 10px 0 0', fontSize: '12px', fontWeight: 800, letterSpacing: '1.5px', textTransform: 'uppercase' }}>
+                        {eventMeta?.date || 'Upcoming Event'}
+                      </div>
+                      <div style={{ backgroundColor: '#282828', padding: '16px' }}>
+                        <h2 style={{ fontSize: '20px', fontWeight: 900, margin: '0 0 10px', textTransform: 'uppercase', lineHeight: 1.2, color: 'white' }}>{selectedOrder.eventTitle}</h2>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div style={{ color: '#fff', fontSize: '14px' }}>
+                            {eventMeta?.location || 'Venue'}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'white', fontSize: '16px', fontWeight: 800 }}>
+                            <TicketIcon size={18} color="white" />
+                            <span>x{seatsList.length}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   {seatsList.map((seatStr, idx) => (
                     <TicketStub
                       key={idx}
