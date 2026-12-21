@@ -18,6 +18,7 @@ export default function VenueSeatMap({
   seatConfig = null,
   customLayout = null,
   onMapClick = null,
+  onHotspotClick = null,
   showLegend = true,
   basePrice = 80,
   currency = '$',
@@ -1203,7 +1204,11 @@ export default function VenueSeatMap({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleZoneClick(hs.categoryId);
+                        if (onHotspotClick) {
+                          onHotspotClick(hs);
+                        } else {
+                          handleZoneClick(hs.categoryId);
+                        }
                       }}
                       onMouseEnter={() => setHoveredZone(hs.categoryId)}
                       onMouseLeave={() => setHoveredZone(null)}

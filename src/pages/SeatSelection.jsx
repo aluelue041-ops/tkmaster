@@ -517,6 +517,21 @@ export default function SeatSelection() {
                 customLayout={event?.customLayout}
                 activeZone={activeZone}
                 onZoneClick={setActiveZone}
+                onHotspotClick={(hs) => {
+                  const labelLower = (hs.label || '').trim().toLowerCase();
+                  const matchedSec = sections.find(
+                    (sec) =>
+                      sec.id === `${hs.categoryId}_${hs.label}` ||
+                      (labelLower && sec.ticketName?.trim().toLowerCase() === labelLower)
+                  );
+                  if (matchedSec) {
+                    setSelectedSection(matchedSec);
+                    setViewMode(matchedSec.isGA ? 'ga' : 'seats');
+                    setSelectedSpecificSeats([]);
+                  } else {
+                    setActiveZone((prev) => (prev === hs.categoryId ? 'All' : hs.categoryId));
+                  }
+                }}
                 interactive={true}
                 showLegend={true}
               />

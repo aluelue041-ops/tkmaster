@@ -791,8 +791,11 @@ export default function AdminDashboard() {
                   {/* Custom Seat Map Auto-Scanner & Builder */}
                   {newEvent.venueLayout === 'custom' && (
                     <div style={{ background: 'rgba(16, 185, 129, 0.07)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '12px', padding: '14px', marginBottom: '16px' }}>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#34d399', marginBottom: '10px' }}>
+                      <div style={{ fontSize: '13px', fontWeight: 700, color: '#34d399', marginBottom: '4px' }}>
                         🔍 Custom Seat Map Auto-Scanner & Seat Allocator
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '10px' }}>
+                        Tip: Use <strong>📁 Upload Map</strong> for best OCR accuracy (external URLs may block pixel scanning due to CORS).
                       </div>
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
                         <input
@@ -1195,7 +1198,55 @@ export default function AdminDashboard() {
             </div>
             </div>
 
-            <h3 style={{ color: 'white' }}>Live Events</h3>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '12px', flexWrap: 'wrap' }}>
+              <h3 style={{ color: 'white', margin: 0 }}>Live Events</h3>
+              {events.some(ev => ev.customLayout?.image) && (
+                <button
+                  type="button"
+                  disabled={scanningMap}
+                  onClick={async () => {
+                    const customEvents = events.filter(ev => ev.customLayout?.image);
+                    if (customEvents.length === 0) return;
+                    setScanningMap(true);
+                    const token = localStorage.getItem('token');
+                    let updatedCount = 0;
+                    try {
+                      for (const ev of customEvents) {
+                        try {
+                          const scanned = await scanSeatMapImage(ev.customLayout.image);
+                          const merged = mergeScannedWithExisting(scanned, ev.customLayout);
+                          const nextCustomLayout = {
+                            ...ev.customLayout,
+                            categories: merged.categories,
+                            hotspots: merged.hotspots
+                          };
+                          const res = await fetch(`${API}/api/events/${ev._id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                            body: JSON.stringify({ ...ev, customLayout: nextCustomLayout })
+                          });
+                          if (res.ok) {
+                            const updatedEv = await res.json();
+                            setEvents(prev => prev.map(item => item._id === ev._id ? updatedEv : item));
+                            updatedCount++;
+                          }
+                        } catch {}
+                      }
+                      toast.success(`Re-scanned & saved ${updatedCount} custom stadium map(s)!`);
+                    } finally {
+                      setScanningMap(false);
+                    }
+                  }}
+                  style={{
+                    padding: '8px 14px', borderRadius: '8px', border: '1px solid rgba(16,185,129,0.5)',
+                    background: 'rgba(16,185,129,0.15)', color: '#34d399', fontSize: '12px', fontWeight: 700,
+                    cursor: scanningMap ? 'not-allowed' : 'pointer', opacity: scanningMap ? 0.6 : 1
+                  }}
+                >
+                  {scanningMap ? 'Scanning Maps...' : '🔄 Re-Scan & Save Custom Maps'}
+                </button>
+              )}
+            </div>
             {events.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '40px 20px', background: '#323232', borderRadius: '16px', border: '1px dashed #555' }}>
                 <span style={{ fontSize: '48px', display: 'block', marginBottom: '16px' }}>🎟️</span>
