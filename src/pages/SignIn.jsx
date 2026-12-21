@@ -36,10 +36,11 @@ export default function SignIn() {
     };
   }, [API]);
 
-  const fetchWithTimeoutRetry = async (url, options, timeoutMs = 35000, retries = 2) => {
+  const fetchWithTimeoutRetry = async (url, options, timeoutMs = 12000, retries = 1) => {
     for (let attempt = 0; attempt <= retries; attempt++) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const currentTimeout = attempt === 0 ? timeoutMs : Math.round(timeoutMs * 1.25);
+      const timer = setTimeout(() => controller.abort(), currentTimeout);
       try {
         const res = await fetch(url, { ...options, signal: controller.signal });
         clearTimeout(timer);
@@ -47,7 +48,7 @@ export default function SignIn() {
       } catch (err) {
         clearTimeout(timer);
         if (attempt < retries) {
-          await new Promise((r) => setTimeout(r, 2500));
+          await new Promise((r) => setTimeout(r, 1500));
           continue;
         }
         if (err?.name === 'AbortError') {

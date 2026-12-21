@@ -10,7 +10,12 @@ import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 const API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-export const socket = io(API);
+export const socket = io(API, {
+  transports: ['websocket', 'polling'],
+  reconnectionAttempts: 5,
+  reconnectionDelay: 3000,
+  timeout: 10000
+});
 
 // Pages
 import Discover from './pages/Discover';
@@ -370,6 +375,9 @@ function InstallPrompt() {
 
 function App() {
   React.useEffect(() => {
+    // Pre-warm backend on app load so Render wakes up before user reaches Sign In
+    fetch(`${API}/api/health`).catch(() => {});
+
     const handleAuth = () => {
       const userStr = localStorage.getItem('user');
       if (userStr) {

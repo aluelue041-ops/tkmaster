@@ -456,7 +456,7 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
         user.devices = user.devices.slice(0, 10);
       }
     }
-    await user.save();
+    await User.updateOne({ _id: user._id }, { $set: { devices: user.devices } });
     // ─────────────────────────────────────────────────────────────────────────
 
     const payload = { user: { id: user.id, role: user.role } };
