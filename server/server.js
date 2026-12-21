@@ -374,6 +374,9 @@ app.post('/api/auth/register', authLimiter, validateAuth, async (req, res) => {
   }
 });
 
+// Lightweight health check for fast cold-start wakeups
+app.get('/api/health', (req, res) => res.json({ ok: true }));
+
 // 2. Login
 app.post('/api/auth/login', authLimiter, async (req, res) => {
   try {

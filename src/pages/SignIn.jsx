@@ -10,6 +10,7 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [slowNotice, setSlowNotice] = useState(false);
   const [serverReady, setServerReady] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
@@ -21,12 +22,39 @@ export default function SignIn() {
   const [toastMessage, setToastMessage] = useState('');
   const API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-  // Ping the backend on page load to wake Render from cold start
+  // Lightweight ping on page load to wake Render without downloading heavy event payloads
   useEffect(() => {
-    fetch(`${API}/api/events`)
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    fetch(`${API}/api/health`, { signal: controller.signal })
       .then(() => setServerReady(true))
-      .catch(() => setServerReady(true)); // still allow login even if ping fails
+      .catch(() => setServerReady(true))
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [API]);
+
+  const fetchWithTimeoutRetry = async (url, options, timeoutMs = 20000, retries = 1) => {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...options, signal: controller.signal });
+        clearTimeout(timer);
+        return res;
+      } catch (err) {
+        clearTimeout(timer);
+        if (attempt === retries) {
+          if (err?.name === 'AbortError') {
+            throw new Error('Connection timed out on this network. Please check your Wi-Fi or try again.');
+          }
+          throw err;
+        }
+      }
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -43,11 +71,13 @@ export default function SignIn() {
     }
 
     setLoading(true);
+    setSlowNotice(false);
+    const slowTimer = setTimeout(() => setSlowNotice(true), 4000);
     
     const endpoint = isLogin ? '/api/auth/login' : '/api/auth/register';
     
     try {
-      const res = await fetch(`${API}${endpoint}`, {
+      const res = await fetchWithTimeoutRetry(`${API}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -76,6 +106,8 @@ export default function SignIn() {
     } catch (err) {
       setError(err.message);
     } finally {
+      clearTimeout(slowTimer);
+      setSlowNotice(false);
       setLoading(false);
     }
   };
@@ -284,6 +316,11 @@ export default function SignIn() {
               )}
               {loading ? (isLogin ? 'Signing In...' : 'Creating Account...') : (isLogin ? 'Sign In' : 'Sign Up')}
             </button>
+            {loading && slowNotice && (
+              <p style={{ textAlign: 'center', fontSize: '12px', color: '#666', marginTop: '8px' }}>
+                ⏳ Still connecting — your Wi-Fi or server cold start is taking a bit longer...
+              </p>
+            )}
             {!serverReady && (
               <p style={{ textAlign: 'center', fontSize: '12px', color: '#aaa', marginTop: '8px' }}>⏳ Waking up server, first load may take ~30s...
               </p>
