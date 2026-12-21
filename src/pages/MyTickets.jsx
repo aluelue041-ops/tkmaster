@@ -810,6 +810,9 @@ export default function MyTickets() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [sgShowDetails, setSgShowDetails] = useState(true);
   const [sgShowMobileTicket, setSgShowMobileTicket] = useState(false);
+  const [sgShowMoreMenu, setSgShowMoreMenu] = useState(false);
+  const [sgShowTransferModal, setSgShowTransferModal] = useState(false);
+  const [sgShowSellModal, setSgShowSellModal] = useState(false);
   const [ticketingStyleOverride, setTicketingStyleOverride] = useState(null);
   const [retryPhone, setRetryPhone] = useState('');
   const [retryLoading, setRetryLoading] = useState(false);
@@ -1099,6 +1102,148 @@ export default function MyTickets() {
     }
   };
 
+  const downloadOrderPdf = async (order, eventMeta, image) => {
+    if (!order || !order.seats?.length) return;
+    toast.info('Generating your tickets... Please wait.');
+    try {
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a5' });
+      const W = 210;
+      const H = 148;
+
+      const fetchBase64 = async (url) => {
+        if (!url) return null;
+        const jpgUrl = url.replace(/\.webp$/i, '.jpg');
+        const loadImg = (src) => new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'Anonymous';
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            resolve(canvas.toDataURL('image/jpeg', 0.9));
+          };
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+        let data = await loadImg(jpgUrl + (jpgUrl.includes('?') ? '&' : '?') + '_cb=' + Date.now());
+        if (data) return data;
+        return await loadImg('https://api.allorigins.win/raw?url=' + encodeURIComponent(jpgUrl));
+      };
+
+      const imgData = await fetchBase64(image);
+
+      for (let i = 0; i < order.seats.length; i++) {
+        if (i > 0) doc.addPage();
+        const seatStr = order.seats[i];
+        const parsed = parseSeat(seatStr);
+        const tId = order._id;
+        const oNum = generateOrderStr(tId, eventMeta?.location, order.orderNumber);
+
+        doc.setFillColor(255, 255, 255);
+        doc.rect(0, 0, W, H, 'F');
+
+        doc.setFillColor(2, 108, 223);
+        doc.rect(0, 0, W, 25, 'F');
+
+        doc.setFont('helvetica', 'bolditalic');
+        doc.setFontSize(22);
+        doc.setTextColor(255, 255, 255);
+        doc.text('Ticketmaster', 14, 17);
+
+        const statusLabel = (order.status || 'Active').toUpperCase();
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setFillColor(255, 255, 255);
+        doc.roundedRect(W - 46, 7.5, 32, 10, 2, 2, 'F');
+        doc.setTextColor(2, 108, 223);
+        doc.text(statusLabel, W - 30, 14, { align: 'center' });
+
+        if (imgData) {
+          doc.addImage(imgData, 'JPEG', 14, 30, 58, 58);
+        } else {
+          doc.setFillColor(240, 240, 240);
+          doc.rect(14, 30, 58, 58, 'F');
+          doc.setFontSize(10);
+          doc.setTextColor(150, 150, 150);
+          doc.text('Ticket Image', 43, 58, { align: 'center' });
+        }
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13);
+        doc.setTextColor(20, 20, 20);
+        const title = (order.eventTitle || 'Event').toUpperCase();
+        const titleLines = doc.splitTextToSize(title, 92);
+        doc.text(titleLines, 96, 34);
+        const titleEndY = 34 + titleLines.length * 6;
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(100, 100, 100);
+        doc.text(order.ticketType || parsed.type || 'Standard Ticket', 96, titleEndY + 5);
+        const typeEndY = titleEndY + 14;
+
+        const boxY = Math.max(typeEndY, 56);
+        const boxH = 26;
+        doc.setFillColor(248, 248, 248);
+        doc.setDrawColor(220, 220, 220);
+        doc.roundedRect(96, boxY, 99, boxH, 3, 3, 'FD');
+
+        doc.setFontSize(7);
+        doc.setTextColor(130, 130, 130);
+        doc.text('SECTION', 102, boxY + 8);
+        doc.text('ROW', 156, boxY + 8);
+        doc.text('SEAT', 178, boxY + 8);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(20, 20, 20);
+        const secLines = doc.splitTextToSize(String(parsed.section), 48);
+        doc.text(secLines.slice(0, 2), 102, boxY + 16);
+        doc.setFontSize(11);
+        doc.text(String(parsed.row), 156, boxY + 18);
+        doc.text(String(parsed.seat), 178, boxY + 18);
+
+        const orderLabelY = boxY + boxH + 8;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(130, 130, 130);
+        doc.text('ORDER ID', 96, orderLabelY);
+        doc.text('TOTAL PAID', 148, orderLabelY);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(20, 20, 20);
+        doc.text(String(oNum), 96, orderLabelY + 8, { maxWidth: 48 });
+        doc.text(`${order.currency || '$'}${order.totalPrice || ''}`, 148, orderLabelY + 8);
+
+        const rawQrData = `TICKET:${tId}`;
+        const qrDataUrl = await QRCode.toDataURL(rawQrData, { width: 250, margin: 1 });
+        const qrY = 95;
+        doc.addImage(qrDataUrl, 'PNG', 14, qrY, 32, 32);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7);
+        doc.setTextColor(2, 108, 223);
+        doc.text('SCAN AT ENTRANCE', 14, qrY + 36, { maxWidth: 32, align: 'center' });
+
+        doc.setFillColor(250, 250, 250);
+        doc.rect(0, H - 12, W, 12, 'F');
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(150, 150, 150);
+        doc.text('(c) 2026 Ticketmaster - Valid for one entry only. Present this ticket at the venue.', W / 2, H - 4, { align: 'center' });
+      }
+
+      doc.save(`order-${order.orderNumber || order._id}.pdf`);
+      toast.success('Tickets downloaded successfully!');
+    } catch (e) {
+      console.error('PDF gen err', e);
+      toast.error('Failed to generate tickets. Please try again.');
+    }
+  };
+
   // Detailed ticket order view
   if (selectedOrder) {
     if (isTicketBlurred(selectedOrder, userSubscription)) {
@@ -1355,13 +1500,139 @@ export default function MyTickets() {
               </button>
             </div>
             <button
-              onClick={() => setTicketingStyleOverride('ticketmaster-us')}
-              title="Switch to US Style"
-              style={{ width: '36px', height: '36px', borderRadius: '50%', border: 'none', backgroundColor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
+              onClick={() => setSgShowMoreMenu(prev => !prev)}
+              aria-label="Ticket actions"
+              style={{ width: '36px', height: '36px', borderRadius: '50%', border: 'none', backgroundColor: sgShowMoreMenu ? '#e2e8f0' : '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
             >
               <MoreVertical size={17} color="#1f2937" />
             </button>
           </div>
+
+          {/* 3-Dots Action Menu (Transfer, Save PDF, Wallet, Sell) */}
+          {sgShowMoreMenu && (
+            <>
+              <div
+                onClick={() => setSgShowMoreMenu(false)}
+                style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15,23,42,0.25)', zIndex: 35 }}
+              />
+              <div style={{
+                position: 'fixed',
+                right: '16px',
+                bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))',
+                width: '210px',
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                boxShadow: '0 12px 32px rgba(15,23,42,0.22)',
+                border: '1px solid #e2e8f0',
+                overflow: 'hidden',
+                zIndex: 40
+              }}>
+                {[
+                  {
+                    label: 'Transfer',
+                    icon: <ArrowUpRight size={17} color="#1f2937" />,
+                    onClick: () => {
+                      setSgShowMoreMenu(false);
+                      setSgShowTransferModal(true);
+                    }
+                  },
+                  {
+                    label: 'Save PDF',
+                    icon: <Download size={17} color="#026cdf" />,
+                    color: '#026cdf',
+                    onClick: () => {
+                      setSgShowMoreMenu(false);
+                      downloadOrderPdf(selectedOrder, eventMeta, image);
+                    }
+                  },
+                  {
+                    label: 'Wallet',
+                    icon: <Smartphone size={17} color="#1f2937" />,
+                    onClick: () => {
+                      setSgShowMoreMenu(false);
+                      toast.success('Ticket added to Wallet!');
+                    }
+                  },
+                  {
+                    label: 'Sell',
+                    icon: <RefreshCw size={17} color="#1f2937" />,
+                    onClick: () => {
+                      setSgShowMoreMenu(false);
+                      setSgShowSellModal(true);
+                    }
+                  }
+                ].map((item, idx) => (
+                  <button
+                    key={item.label}
+                    onClick={item.onClick}
+                    style={{
+                      width: '100%',
+                      padding: '13px 16px',
+                      backgroundColor: '#ffffff',
+                      border: 'none',
+                      borderBottom: idx < 3 ? '1px solid #f1f5f9' : '1px solid #e2e8f0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      color: item.color || '#1f2937',
+                      cursor: 'pointer',
+                      textAlign: 'left'
+                    }}
+                  >
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+                <button
+                  onClick={() => {
+                    setSgShowMoreMenu(false);
+                    setTicketingStyleOverride('ticketmaster-us');
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '11px 16px',
+                    backgroundColor: '#f8fafc',
+                    border: 'none',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    color: '#64748b',
+                    cursor: 'pointer',
+                    textAlign: 'left'
+                  }}
+                >
+                  Switch to US Style
+                </button>
+              </div>
+            </>
+          )}
+
+          {sgShowTransferModal && (
+            <TransferModal
+              ticketId={selectedOrder._id}
+              seatString={seatsList[0] || ''}
+              eventTitle={selectedOrder.eventTitle}
+              allSeats={selectedOrder.seats}
+              onConfirm={async (name, email, phone, quantity, note) => {
+                return await handleTransfer(selectedOrder._id, email, name, phone, quantity, note, seatsList[0] || '');
+              }}
+              onCancel={() => setSgShowTransferModal(false)}
+            />
+          )}
+
+          {sgShowSellModal && (
+            <SellModal
+              ticketId={selectedOrder._id}
+              seatString={seatsList[0] || ''}
+              eventTitle={selectedOrder.eventTitle}
+              allSeats={selectedOrder.seats}
+              onConfirm={async (quantity, resalePrice) => {
+                return await handleSell(selectedOrder._id, quantity, resalePrice, seatsList[0] || '');
+              }}
+              onCancel={() => setSgShowSellModal(false)}
+            />
+          )}
 
           {/* Mobile Ticket Modal when "View Mobile Ticket" is clicked */}
           {sgShowMobileTicket && (
