@@ -1,6 +1,7 @@
 // Browser-side seat map image scanner & compressor
 // Reads an uploaded/URL seat map image, detects colored seating zones + spatial blocks,
-// runs OCR (Tesseract.js) to extract real section names/numbers, and allocates categories & seats.
+// runs dual-polarity sparse OCR (Tesseract.js PSM 11) to extract real section names, numbers, and prices,
+// and automatically allocates categories, sections, and hotspots.
 
 const DEFAULT_TIERS = [
   { name: 'VIP', price: 388, rows: 10, seats: 24 },
@@ -20,7 +21,8 @@ const IGNORE_WORDS = new Set([
   'SEATING', 'CHART', 'MAP', 'LAYOUT', 'PLAN', 'STADIUM', 'ARENA', 'VENUE',
   'TICKET', 'TICKETS', 'PRICE', 'PRICES', 'LEGEND', 'KEY', 'NORTH', 'SOUTH',
   'EAST', 'WEST', 'SCREEN', 'CATWALK', 'THRUST', 'RUNWAY', 'B-STAGE', 'BACKSTAGE',
-  'WHEELCHAIR', 'ACCESSIBLE', 'ADA', 'CAMERA', 'TECH', 'CONTROL', 'BOOTH'
+  'WHEELCHAIR', 'ACCESSIBLE', 'ADA', 'CAMERA', 'TECH', 'CONTROL', 'BOOTH',
+  'STANDING', 'ONLY', 'SEATED', 'RESTRICTED', 'VIEW', 'SIDE', 'OBSTRUCTED'
 ]);
 
 const CATEGORY_KEYWORDS = [
@@ -28,10 +30,10 @@ const CATEGORY_KEYWORDS = [
   'PIT', 'FLOOR', 'GA', 'LAWN', 'STANDING', 'GENERAL',
   'ORCHESTRA', 'ORCH', 'MEZZANINE', 'MEZZ', 'BALCONY', 'BALC',
   'CLUB', 'SUITE', 'SUITES', 'BOX', 'LOGE', 'TERRACE',
-  'LOWER', 'UPPER', 'FIELD', 'PREMIER', 'FRONT', 'REAR'
+  'LOWER', 'UPPER', 'FIELD', 'PREMIER', 'FRONT', 'REAR', 'PEN'
 ];
 
-const GA_KEYWORDS = ['GA', 'GENERAL', 'STANDING', 'PIT', 'LAWN', 'FESTIVAL'];
+const GA_KEYWORDS = ['GA', 'GENERAL', 'STANDING', 'PIT', 'LAWN', 'FESTIVAL', 'PEN'];
 
 let tesseractLoadPromise = null;
 
@@ -44,7 +46,7 @@ function loadTesseract() {
     const script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
     script.async = true;
-    const timeout = setTimeout(() => resolve(null), 10000);
+    const timeout = setTimeout(() => resolve(null), 12000);
     script.onload = () => {
       clearTimeout(timeout);
       resolve(window.Tesseract || null);
@@ -68,23 +70,46 @@ function rgbToHex(r, g, b) {
   );
 }
 
-function getSaturationAndLightness(r, g, b) {
+function hexToRgb(hex) {
+  if (!hex || typeof hex !== 'string') return null;
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return null;
+  const num = parseInt(clean, 16);
+  if (Number.isNaN(num)) return null;
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function rgbToHsl(r, g, b) {
   const rn = r / 255;
   const gn = g / 255;
   const bn = b / 255;
   const max = Math.max(rn, gn, bn);
   const min = Math.min(rn, gn, bn);
   const l = (max + min) / 2;
-  if (max === min) return { s: 0, l };
+  if (max === min) return { h: 0, s: 0, l };
   const d = max - min;
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  return { s, l };
+  let h = 0;
+  if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
+  else if (max === gn) h = ((bn - rn) / d + 2) / 6;
+  else h = ((rn - gn) / d + 4) / 6;
+  return { h: h * 360, s, l };
 }
 
-function colorDistance(c1, c2) {
-  return Math.sqrt(
+function hueDiff(h1, h2) {
+  const d = Math.abs(h1 - h2);
+  return Math.min(d, 360 - d);
+}
+
+function perceptualColorDistance(c1, c2) {
+  const rgbDist = Math.sqrt(
     Math.pow(c1.r - c2.r, 2) + Math.pow(c1.g - c2.g, 2) + Math.pow(c1.b - c2.b, 2)
   );
+  const hsl1 = c1.h !== undefined ? c1 : rgbToHsl(c1.r, c1.g, c1.b);
+  const hsl2 = c2.h !== undefined ? c2 : rgbToHsl(c2.r, c2.g, c2.b);
+  const hDist = hueDiff(hsl1.h, hsl2.h);
+  // Penalize hue differences strongly so red/orange/yellow/green/blue/purple don't merge
+  return rgbDist * 0.65 + hDist * 1.4;
 }
 
 function naturalSort(a, b) {
@@ -95,6 +120,7 @@ function isLikelyCategoryWord(text) {
   if (!text) return false;
   if (/^CAT\s*[1-9]\d?$/i.test(text) || /^CATEGORY\s*[1-9]\d?$/i.test(text)) return true;
   if (/^TIER\s*[1-9]\d?$/i.test(text) || /^ZONE\s*[A-Z0-9]+$/i.test(text)) return true;
+  if (/^PEN\s*[A-Z0-9]+$/i.test(text)) return true;
   return CATEGORY_KEYWORDS.includes(text.toUpperCase());
 }
 
@@ -104,7 +130,6 @@ function isLikelySectionCode(text) {
   // Numbers 1-9999 (e.g., 101, 204, 312, 1, 2)
   if (/^\d{1,4}$/.test(text)) {
     const num = parseInt(text, 10);
-    // Avoid years or prices like 2026 or 0
     if (num === 0 || (num >= 1990 && num <= 2035)) return false;
     return true;
   }
@@ -112,10 +137,17 @@ function isLikelySectionCode(text) {
   if (/^[A-Z]{1,3}\d{1,3}[A-Z]?$/i.test(text)) return true;
   if (/^\d{1,3}[A-Z]{1,2}$/i.test(text)) return true;
   // Single or double uppercase letter blocks (e.g., A, B, C, AA, BB)
-  if (/^[A-Z]{1,2}$/.test(text) && !['IN', 'ON', 'AT', 'TO', 'OF', 'OR', 'BY', 'NO', 'OK'].includes(text)) {
+  if (/^[A-Z]{1,2}$/.test(text) && !['IN', 'ON', 'AT', 'TO', 'OF', 'OR', 'BY', 'NO', 'OK', 'VS'].includes(text)) {
     return true;
   }
   return false;
+}
+
+function extractPriceValue(rawText) {
+  const m = String(rawText || '').match(/(?:S\$|US\$|\$|£|€|SGD|USD|KES)\s*(\d{2,5}(?:\.\d{1,2})?)/i);
+  if (!m) return null;
+  const val = parseFloat(m[1]);
+  return Number.isFinite(val) && val > 0 ? val : null;
 }
 
 function cleanToken(raw) {
@@ -127,51 +159,63 @@ function cleanToken(raw) {
 
 /**
  * Sample the underlying colored zone around a word's bounding box,
- * ignoring black/white text pixels themselves.
+ * expanding outward if the label sits on a white circle or aisle gap.
  */
 function sampleColorAroundBBox(data, W, H, bbox, imgW, imgH, clusters) {
   const scaleX = W / imgW;
   const scaleY = H / imgH;
-  const x0 = Math.max(0, Math.floor(bbox.x0 * scaleX) - 4);
-  const y0 = Math.max(0, Math.floor(bbox.y0 * scaleY) - 4);
-  const x1 = Math.min(W - 1, Math.ceil(bbox.x1 * scaleX) + 4);
-  const y1 = Math.min(H - 1, Math.ceil(bbox.y1 * scaleY) + 4);
+  const baseX0 = Math.floor(bbox.x0 * scaleX);
+  const baseY0 = Math.floor(bbox.y0 * scaleY);
+  const baseX1 = Math.ceil(bbox.x1 * scaleX);
+  const baseY1 = Math.ceil(bbox.y1 * scaleY);
 
-  const counts = new Array(clusters.length).fill(0);
-  let bestClusterIdx = -1;
-  let bestCount = 0;
+  const radii = [4, 10, 18];
+  for (const pad of radii) {
+    const x0 = Math.max(0, baseX0 - pad);
+    const y0 = Math.max(0, baseY0 - pad);
+    const x1 = Math.min(W - 1, baseX1 + pad);
+    const y1 = Math.min(H - 1, baseY1 + pad);
 
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const idx = (y * W + x) * 4;
-      const r = data[idx];
-      const g = data[idx + 1];
-      const b = data[idx + 2];
-      const a = data[idx + 3];
-      if (a < 180) continue;
-      const { s, l } = getSaturationAndLightness(r, g, b);
-      if (s < 0.2 || l < 0.14 || l > 0.92) continue;
+    const counts = new Array(clusters.length).fill(0);
+    let bestClusterIdx = -1;
+    let bestCount = 0;
 
-      let minD = Infinity;
-      let minIdx = -1;
-      for (let i = 0; i < clusters.length; i++) {
-        const d = colorDistance({ r, g, b }, clusters[i]);
-        if (d < minD) {
-          minD = d;
-          minIdx = i;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const idx = (y * W + x) * 4;
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        const a = data[idx + 3];
+        if (a < 180) continue;
+        const { s, l } = rgbToHsl(r, g, b);
+        if (s < 0.16 || l < 0.1 || l > 0.94) continue;
+
+        let minD = Infinity;
+        let minIdx = -1;
+        for (let i = 0; i < clusters.length; i++) {
+          const d = perceptualColorDistance({ r, g, b }, clusters[i]);
+          if (d < minD) {
+            minD = d;
+            minIdx = i;
+          }
         }
-      }
-      if (minIdx !== -1 && minD < 68) {
-        counts[minIdx]++;
-        if (counts[minIdx] > bestCount) {
-          bestCount = counts[minIdx];
-          bestClusterIdx = minIdx;
+        if (minIdx !== -1 && minD < 78) {
+          counts[minIdx]++;
+          if (counts[minIdx] > bestCount) {
+            bestCount = counts[minIdx];
+            bestClusterIdx = minIdx;
+          }
         }
       }
     }
+
+    if (bestCount >= 2) {
+      return bestClusterIdx;
+    }
   }
 
-  return bestCount >= 2 ? bestClusterIdx : -1;
+  return -1;
 }
 
 /**
@@ -229,36 +273,77 @@ function findSpatialBlocks(grid, gridW, gridH, clusterIdx) {
   return blocks.sort((a, b) => b.count - a.count);
 }
 
+/**
+ * Create a high-contrast grayscale canvas (normal or inverted) for crisp OCR
+ * on both dark-on-light and white-on-colored stadium text.
+ */
+function buildOcrCanvas(img, targetW, targetH, invert = false) {
+  const canvas = document.createElement('canvas');
+  canvas.width = targetW;
+  canvas.height = targetH;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, targetW, targetH);
+
+  const imgData = ctx.getImageData(0, 0, targetW, targetH);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    // Perceived luminance
+    let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    if (invert) lum = 255 - lum;
+    // Contrast boost
+    const stretched = Math.max(0, Math.min(255, (lum - 128) * 1.45 + 128));
+    d[i] = stretched;
+    d[i + 1] = stretched;
+    d[i + 2] = stretched;
+  }
+  ctx.putImageData(imgData, 0, 0);
+  return canvas;
+}
+
 async function runOcrOnImage(img) {
   const Tesseract = await loadTesseract();
   if (!Tesseract) return [];
 
+  let worker = null;
   try {
-    // Upscale small images so OCR reads small section numbers cleanly
-    const targetW = Math.max(img.width, 1200);
+    const targetW = Math.max(img.width, 1400);
     const scale = targetW / img.width;
     const targetH = Math.round(img.height * scale);
 
-    const ocrCanvas = document.createElement('canvas');
-    ocrCanvas.width = targetW;
-    ocrCanvas.height = targetH;
-    const octx = ocrCanvas.getContext('2d');
-    octx.imageSmoothingEnabled = true;
-    octx.imageSmoothingQuality = 'high';
-    octx.drawImage(img, 0, 0, targetW, targetH);
+    if (typeof Tesseract.createWorker === 'function') {
+      worker = await Tesseract.createWorker('eng');
+      if (typeof worker.setParameters === 'function') {
+        await worker.setParameters({
+          tessedit_pageseg_mode: '11', // SPARSE_TEXT: ideal for scattered stadium labels
+          tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789$-./ '
+        });
+      }
+    }
 
-    const result = await Tesseract.recognize(ocrCanvas, 'eng', {
-      logger: () => {}
-    });
+    const recognizeCanvas = async (canvas) => {
+      if (worker) {
+        const res = await worker.recognize(canvas);
+        return res?.data?.words || [];
+      }
+      const res = await Tesseract.recognize(canvas, 'eng', { logger: () => {} });
+      return res?.data?.words || [];
+    };
 
-    const words = result?.data?.words || [];
-    return words
+    const normalCanvas = buildOcrCanvas(img, targetW, targetH, false);
+    const invertedCanvas = buildOcrCanvas(img, targetW, targetH, true);
+
+    const normalWords = await recognizeCanvas(normalCanvas);
+    const invertedWords = await recognizeCanvas(invertedCanvas);
+
+    // Merge both passes, keeping the higher-confidence detection when bboxes overlap
+    const allRaw = [...normalWords, ...invertedWords]
       .filter((w) => (w.confidence || 0) >= 35 && w.bbox)
       .map((w) => ({
         raw: w.text,
         text: cleanToken(w.text),
-        confidence: w.confidence,
-        // Normalize bbox back to original image coordinates
+        confidence: w.confidence || 0,
         bbox: {
           x0: w.bbox.x0 / scale,
           y0: w.bbox.y0 / scale,
@@ -267,8 +352,28 @@ async function runOcrOnImage(img) {
         }
       }))
       .filter((w) => w.text.length > 0);
+
+    const deduped = [];
+    for (const w of allRaw.sort((a, b) => b.confidence - a.confidence)) {
+      const cx = (w.bbox.x0 + w.bbox.x1) / 2;
+      const cy = (w.bbox.y0 + w.bbox.y1) / 2;
+      const duplicate = deduped.some((existing) => {
+        const ex = (existing.bbox.x0 + existing.bbox.x1) / 2;
+        const ey = (existing.bbox.y0 + existing.bbox.y1) / 2;
+        return Math.hypot(cx - ex, cy - ey) < Math.max(12, img.width * 0.015);
+      });
+      if (!duplicate) {
+        deduped.push(w);
+      }
+    }
+
+    return deduped;
   } catch {
     return [];
+  } finally {
+    if (worker && typeof worker.terminate === 'function') {
+      worker.terminate().catch(() => {});
+    }
   }
 }
 
@@ -308,8 +413,8 @@ export function scanSeatMapImage(imageSrc) {
 
     img.onload = async () => {
       try {
-        const W = 360;
-        const H = Math.max(180, Math.round((img.height / img.width) * W));
+        const W = 400;
+        const H = Math.max(200, Math.round((img.height / img.width) * W));
         const canvas = document.createElement('canvas');
         canvas.width = W;
         canvas.height = H;
@@ -318,11 +423,10 @@ export function scanSeatMapImage(imageSrc) {
 
         const { data } = ctx.getImageData(0, 0, W, H);
 
-        // Scan 4%..96% of image so outer upper-bowl sections are included
-        const yStart = Math.floor(H * 0.04);
-        const yEnd = Math.floor(H * 0.96);
-        const xStart = Math.floor(W * 0.04);
-        const xEnd = Math.floor(W * 0.96);
+        const yStart = Math.floor(H * 0.03);
+        const yEnd = Math.floor(H * 0.97);
+        const xStart = Math.floor(W * 0.03);
+        const xEnd = Math.floor(W * 0.97);
 
         const clusters = [];
 
@@ -335,16 +439,16 @@ export function scanSeatMapImage(imageSrc) {
             const a = data[idx + 3];
             if (a < 180) continue;
 
-            const { s, l } = getSaturationAndLightness(r, g, b);
+            const { h, s, l } = rgbToHsl(r, g, b);
             // Skip pure whites, blacks, and neutral greys
-            if (s < 0.22 || l < 0.14 || l > 0.92) continue;
+            if (s < 0.16 || l < 0.1 || l > 0.94) continue;
 
             const xPct = (x / W) * 100;
             const yPct = (y / H) * 100;
 
             let matched = null;
             for (const cl of clusters) {
-              if (colorDistance({ r, g, b }, cl) < 44) {
+              if (perceptualColorDistance({ r, g, b, h, s, l }, cl) < 52) {
                 matched = cl;
                 break;
               }
@@ -355,11 +459,15 @@ export function scanSeatMapImage(imageSrc) {
               matched.r = (matched.r * matched.count + r) / n;
               matched.g = (matched.g * matched.count + g) / n;
               matched.b = (matched.b * matched.count + b) / n;
+              const updatedHsl = rgbToHsl(matched.r, matched.g, matched.b);
+              matched.h = updatedHsl.h;
+              matched.s = updatedHsl.s;
+              matched.l = updatedHsl.l;
               matched.sumX += xPct;
               matched.sumY += yPct;
               matched.count = n;
             } else {
-              clusters.push({ r, g, b, sumX: xPct, sumY: yPct, count: 1 });
+              clusters.push({ r, g, b, h, s, l, sumX: xPct, sumY: yPct, count: 1 });
             }
           }
         }
@@ -399,8 +507,8 @@ export function scanSeatMapImage(imageSrc) {
         }
 
         // Build coarse grid for spatial connected-component detection
-        const gridW = 90;
-        const gridH = Math.max(45, Math.round((H / W) * gridW));
+        const gridW = 100;
+        const gridH = Math.max(50, Math.round((H / W) * gridW));
         const grid = new Int16Array(gridW * gridH).fill(-1);
 
         for (let gy = 0; gy < gridH; gy++) {
@@ -413,39 +521,46 @@ export function scanSeatMapImage(imageSrc) {
             const b = data[idx + 2];
             const a = data[idx + 3];
             if (a < 180) continue;
-            const { s, l } = getSaturationAndLightness(r, g, b);
-            if (s < 0.22 || l < 0.14 || l > 0.92) continue;
+            const { h, s, l } = rgbToHsl(r, g, b);
+            if (s < 0.16 || l < 0.1 || l > 0.94) continue;
 
             let bestIdx = -1;
             let bestDist = Infinity;
             for (let ci = 0; ci < topClusters.length; ci++) {
-              const d = colorDistance({ r, g, b }, topClusters[ci]);
+              const d = perceptualColorDistance({ r, g, b, h, s, l }, topClusters[ci]);
               if (d < bestDist) {
                 bestDist = d;
                 bestIdx = ci;
               }
             }
-            if (bestIdx !== -1 && bestDist < 55) {
+            if (bestIdx !== -1 && bestDist < 65) {
               grid[gy * gridW + gx] = bestIdx;
             }
           }
         }
 
-        // Run OCR in parallel / after color clustering
+        // Run dual-polarity sparse OCR
         const ocrWords = await runOcrOnImage(img);
 
-        // Merge multi-word category labels like "CAT 1", "CATEGORY 2", "LOWER BOWL"
+        // Sort OCR words top-to-bottom, left-to-right for multi-word label merging
+        const sortedWords = [...ocrWords].sort((a, b) => {
+          if (Math.abs(a.bbox.y0 - b.bbox.y0) > 14) return a.bbox.y0 - b.bbox.y0;
+          return a.bbox.x0 - b.bbox.x0;
+        });
+
+        // Merge multi-word category labels like "CAT 1", "CATEGORY 2", "PEN A", "LOWER BOWL"
         const mergedTokens = [];
-        for (let i = 0; i < ocrWords.length; i++) {
-          const curr = ocrWords[i];
-          const next = ocrWords[i + 1];
+        for (let i = 0; i < sortedWords.length; i++) {
+          const curr = sortedWords[i];
+          const next = sortedWords[i + 1];
           if (
             next &&
             Math.abs(curr.bbox.y0 - next.bbox.y0) < 16 &&
-            next.bbox.x0 - curr.bbox.x1 < 22 &&
-            /^(CAT|CATEGORY|TIER|ZONE|SEC|SECTION|BLK|BLOCK|LOWER|UPPER|GENERAL)$/i.test(curr.text)
+            next.bbox.x0 - curr.bbox.x1 < 28 &&
+            /^(CAT|CATEGORY|TIER|ZONE|PEN|SEC|SECTION|BLK|BLOCK|LOWER|UPPER|GENERAL)$/i.test(curr.text)
           ) {
             mergedTokens.push({
+              raw: `${curr.raw} ${next.raw}`,
               text: `${curr.text} ${next.text}`,
               shortCode: /^(SEC|SECTION|BLK|BLOCK)$/i.test(curr.text) ? next.text : null,
               bbox: {
@@ -458,6 +573,7 @@ export function scanSeatMapImage(imageSrc) {
             i++;
           } else {
             mergedTokens.push({
+              raw: curr.raw,
               text: curr.text,
               shortCode: null,
               bbox: curr.bbox
@@ -465,9 +581,15 @@ export function scanSeatMapImage(imageSrc) {
           }
         }
 
-        // Associate OCR tokens with color clusters
+        // Associate OCR tokens & legend prices with color clusters
         const clusterCategoryNames = topClusters.map(() => []);
-        const clusterSectionCodes = topClusters.map(() => new Map()); // code -> { x, y }
+        const clusterPrices = topClusters.map(() => []);
+        const clusterSectionCodes = topClusters.map(() => new Map());
+
+        // Check for price tokens on the same horizontal line as a category token
+        const priceTokens = mergedTokens
+          .map((t) => ({ price: extractPriceValue(t.raw), bbox: t.bbox }))
+          .filter((p) => p.price !== null);
 
         for (const tok of mergedTokens) {
           const text = tok.shortCode || tok.text;
@@ -481,6 +603,14 @@ export function scanSeatMapImage(imageSrc) {
 
           if (isLikelyCategoryWord(tok.text)) {
             clusterCategoryNames[cIdx].push(tok.text);
+            // Look for a price token on the same horizontal line (legend row)
+            const tokMidY = (tok.bbox.y0 + tok.bbox.y1) / 2;
+            const nearbyPrice = priceTokens.find(
+              (p) => Math.abs((p.bbox.y0 + p.bbox.y1) / 2 - tokMidY) < 18 && p.bbox.x0 > tok.bbox.x0
+            );
+            if (nearbyPrice) {
+              clusterPrices[cIdx].push(nearbyPrice.price);
+            }
           } else if (isLikelySectionCode(text)) {
             if (!clusterSectionCodes[cIdx].has(text)) {
               clusterSectionCodes[cIdx].set(text, { x: cx, y: cy });
@@ -488,12 +618,11 @@ export function scanSeatMapImage(imageSrc) {
           }
         }
 
-        // Build categories with OCR-detected names & section codes
+        // Build categories with OCR-detected names, prices & section codes
         const usedNames = new Set();
         const categories = topClusters.map((zone, idx) => {
           const fallbackTier = DEFAULT_TIERS[idx] || { name: `CAT ${idx}`, price: 120, rows: 10, seats: 24 };
 
-          // Pick the most frequent OCR category name for this cluster, if any
           let detectedName = null;
           if (clusterCategoryNames[idx].length > 0) {
             const freq = {};
@@ -512,12 +641,13 @@ export function scanSeatMapImage(imageSrc) {
           const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || `zone_${idx}`;
           const codes = Array.from(clusterSectionCodes[idx].keys()).sort(naturalSort);
           const isGA = GA_KEYWORDS.some((kw) => name.toUpperCase().includes(kw));
+          const detectedPrice = clusterPrices[idx].length > 0 ? clusterPrices[idx][0] : fallbackTier.price;
 
           return {
             id,
             name,
             color: zone.color,
-            price: fallbackTier.price,
+            price: detectedPrice,
             isGA,
             rows: isGA ? 0 : fallbackTier.rows,
             seats: isGA ? 0 : fallbackTier.seats,
@@ -525,7 +655,7 @@ export function scanSeatMapImage(imageSrc) {
           };
         });
 
-        // Build hotspots: prefer OCR-detected section positions, fallback to spatial blocks
+        // Build hotspots: distribute evenly across detected sections (up to 12 per zone)
         const hotspots = [];
         topClusters.forEach((zone, idx) => {
           const cat = categories[idx];
@@ -533,7 +663,13 @@ export function scanSeatMapImage(imageSrc) {
 
           if (sectionMap.size > 0) {
             const entries = Array.from(sectionMap.entries()).sort((a, b) => naturalSort(a[0], b[0]));
-            entries.slice(0, 8).forEach(([code, pos], sIdx) => {
+            const maxPins = 12;
+            const step = Math.max(1, Math.floor(entries.length / maxPins));
+            const picked = [];
+            for (let i = 0; i < entries.length && picked.length < maxPins; i += step) {
+              picked.push(entries[i]);
+            }
+            picked.forEach(([code, pos], sIdx) => {
               hotspots.push({
                 id: `hs_${cat.id}_${code}_${sIdx}`,
                 categoryId: cat.id,
@@ -544,7 +680,7 @@ export function scanSeatMapImage(imageSrc) {
             });
           } else {
             const blocks = findSpatialBlocks(grid, gridW, gridH, idx);
-            const chosenBlocks = blocks.length > 0 ? blocks.slice(0, 3) : [{ x: zone.x, y: zone.y }];
+            const chosenBlocks = blocks.length > 0 ? blocks.slice(0, 4) : [{ x: zone.x, y: zone.y }];
             chosenBlocks.forEach((blk, bIdx) => {
               hotspots.push({
                 id: `hs_${cat.id}_${idx}_${bIdx}`,
@@ -569,15 +705,6 @@ export function scanSeatMapImage(imageSrc) {
 
     img.src = imageSrc;
   });
-}
-
-function hexToRgb(hex) {
-  if (!hex || typeof hex !== 'string') return null;
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return null;
-  const num = parseInt(clean, 16);
-  if (Number.isNaN(num)) return null;
-  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
 }
 
 /**
@@ -606,7 +733,7 @@ export function mergeScannedWithExisting(scanned, existingCustomLayout) {
         if (usedScannedIdx.has(sIdx)) return;
         const scRgb = hexToRgb(scCat.color);
         if (!scRgb) return;
-        const d = colorDistance(exRgb, scRgb);
+        const d = perceptualColorDistance(exRgb, scRgb);
         if (d < bestDist) {
           bestDist = d;
           bestIdx = sIdx;
@@ -631,7 +758,6 @@ export function mergeScannedWithExisting(scanned, existingCustomLayout) {
     return exCat;
   });
 
-  // Remap scanned hotspots to existing category IDs when section codes were found
   const hasScannedSections = scannedCats.some((c) => c.sectionCodesText?.trim());
   const mergedHotspots = hasScannedSections && scannedHotspots.length > 0
     ? scannedHotspots
@@ -647,4 +773,3 @@ export function mergeScannedWithExisting(scanned, existingCustomLayout) {
     hotspots: mergedHotspots
   };
 }
-
