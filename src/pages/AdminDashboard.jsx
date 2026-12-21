@@ -4,7 +4,7 @@ import { Users, Ticket, Calendar, Trash2, Plus, Eye, Layers } from 'lucide-react
 import { toast } from 'react-toastify';
 import { getMapIframeSrc } from '../utils/mapUtils';
 import { STADIUM_LAYOUTS, getLayoutById } from '../utils/stadiumLayouts';
-import { scanSeatMapImage, compressImageToDataUrl } from '../utils/seatMapScanner';
+import { scanSeatMapImage, compressImageToDataUrl, mergeScannedWithExisting } from '../utils/seatMapScanner';
 import VenueSeatMap from '../components/VenueSeatMap';
 
 export default function AdminDashboard() {
@@ -273,6 +273,26 @@ export default function AdminDashboard() {
       customLayout: event.customLayout || null,
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const cl = event.customLayout;
+    if (cl?.image && (!cl.categories?.length || !cl.categories.some(c => c.sectionCodesText?.trim()))) {
+      setScanningMap(true);
+      scanSeatMapImage(cl.image)
+        .then((scanned) => {
+          const merged = mergeScannedWithExisting(scanned, cl);
+          setNewEvent((prev) => ({
+            ...prev,
+            customLayout: {
+              ...(prev.customLayout || {}),
+              image: cl.image,
+              categories: merged.categories,
+              hotspots: merged.hotspots
+            }
+          }));
+        })
+        .catch(() => {})
+        .finally(() => setScanningMap(false));
+    }
   };
 
   const handleDeleteEvent = async (id) => {

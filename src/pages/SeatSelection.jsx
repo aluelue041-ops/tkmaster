@@ -3,6 +3,7 @@ import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { ChevronLeft, Check, Plus, Minus, Smartphone, X, ShieldCheck } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { STADIUM_LAYOUTS, getEffectiveCategories, generateSectionsForLayout } from '../utils/stadiumLayouts';
+import { scanSeatMapImage, mergeScannedWithExisting } from '../utils/seatMapScanner';
 import VenueSeatMap from '../components/VenueSeatMap';
 
 export default function SeatSelection() {
@@ -116,6 +117,38 @@ export default function SeatSelection() {
   const [bookedSeats, setBookedSeats] = useState(new Set());
   const [resaleTickets, setResaleTickets] = useState([]);
   const [activeTab, setActiveTab] = useState('Standard');
+
+  // Auto-enhance existing events that have a custom stadium image but lack scanned section codes/layout
+  useEffect(() => {
+    const cl = currentEvent?.customLayout;
+    if (!cl?.image) return;
+    const hasCategories = Array.isArray(cl.categories) && cl.categories.length > 0;
+    const hasSectionCodes = hasCategories && cl.categories.some((c) => c.sectionCodesText && c.sectionCodesText.trim());
+    if (hasCategories && hasSectionCodes) return;
+
+    let cancelled = false;
+    scanSeatMapImage(cl.image)
+      .then((scanned) => {
+        if (cancelled) return;
+        const merged = mergeScannedWithExisting(scanned, cl);
+        setCurrentEvent((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            customLayout: {
+              ...prev.customLayout,
+              categories: merged.categories,
+              hotspots: merged.hotspots
+            }
+          };
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentEvent?._id, currentEvent?.customLayout?.image]);
 
   useEffect(() => {
     if (!id || id === 'trending') return;

@@ -570,3 +570,81 @@ export function scanSeatMapImage(imageSrc) {
     img.src = imageSrc;
   });
 }
+
+function hexToRgb(hex) {
+  if (!hex || typeof hex !== 'string') return null;
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return null;
+  const num = parseInt(clean, 16);
+  if (Number.isNaN(num)) return null;
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+/**
+ * Merge newly scanned OCR categories/hotspots with an existing event's customLayout
+ * while preserving admin-configured prices, row/seat counts, and custom names.
+ */
+export function mergeScannedWithExisting(scanned, existingCustomLayout) {
+  if (!existingCustomLayout?.categories?.length) {
+    return scanned;
+  }
+
+  const existingCats = existingCustomLayout.categories;
+  const scannedCats = scanned.categories || [];
+  const scannedHotspots = scanned.hotspots || [];
+
+  const scannedToExistingId = new Map();
+  const usedScannedIdx = new Set();
+
+  const mergedCategories = existingCats.map((exCat, idx) => {
+    const exRgb = hexToRgb(exCat.color);
+    let bestIdx = -1;
+    let bestDist = Infinity;
+
+    if (exRgb) {
+      scannedCats.forEach((scCat, sIdx) => {
+        if (usedScannedIdx.has(sIdx)) return;
+        const scRgb = hexToRgb(scCat.color);
+        if (!scRgb) return;
+        const d = colorDistance(exRgb, scRgb);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = sIdx;
+        }
+      });
+    }
+
+    if (bestIdx === -1 && idx < scannedCats.length && !usedScannedIdx.has(idx)) {
+      bestIdx = idx;
+    }
+
+    if (bestIdx !== -1) {
+      usedScannedIdx.add(bestIdx);
+      const match = scannedCats[bestIdx];
+      scannedToExistingId.set(match.id, exCat.id);
+      return {
+        ...exCat,
+        sectionCodesText: exCat.sectionCodesText?.trim() ? exCat.sectionCodesText : (match.sectionCodesText || '')
+      };
+    }
+
+    return exCat;
+  });
+
+  // Remap scanned hotspots to existing category IDs when section codes were found
+  const hasScannedSections = scannedCats.some((c) => c.sectionCodesText?.trim());
+  const mergedHotspots = hasScannedSections && scannedHotspots.length > 0
+    ? scannedHotspots
+        .map((hs) => ({
+          ...hs,
+          categoryId: scannedToExistingId.get(hs.categoryId) || hs.categoryId
+        }))
+        .filter((hs) => mergedCategories.some((c) => c.id === hs.categoryId))
+    : (existingCustomLayout.hotspots?.length ? existingCustomLayout.hotspots : scannedHotspots);
+
+  return {
+    categories: mergedCategories,
+    hotspots: mergedHotspots
+  };
+}
+
