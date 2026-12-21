@@ -1153,7 +1153,7 @@ export default function MyTickets() {
           </div>
 
           {/* Purchase Information Container */}
-          <div style={{ maxWidth: '540px', margin: '0 auto', padding: '16px 20px 36px' }}>
+          <div style={{ maxWidth: '540px', margin: '0 auto', padding: '16px 20px 92px' }}>
             <div style={{ fontSize: '12px', color: '#9ca3af', fontWeight: 500, marginBottom: '6px' }}>
               Purchase Information
             </div>
@@ -1329,6 +1329,60 @@ export default function MyTickets() {
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Mobile Browser-Style Bottom Bar */}
+          <div style={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 30,
+            backgroundColor: 'rgba(255,255,255,0.96)',
+            backdropFilter: 'blur(12px)',
+            borderTop: '1px solid #e2e8f0',
+            padding: '10px 16px calc(10px + env(safe-area-inset-bottom, 0px))',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px'
+          }}>
+            <button
+              onClick={() => {
+                setSelectedOrder(null);
+                setTicketingStyleOverride(null);
+                setSgShowMobileTicket(false);
+              }}
+              aria-label="Back to My Tickets"
+              style={{ width: '36px', height: '36px', borderRadius: '50%', border: 'none', backgroundColor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
+            >
+              <ChevronLeft size={18} color="#1f2937" />
+            </button>
+            <div style={{
+              flex: 1,
+              backgroundColor: '#f1f5f9',
+              borderRadius: '999px',
+              padding: '8px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px'
+            }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155', margin: '0 auto' }}>ticketmaster.sg</span>
+              <button
+                onClick={() => setSgShowDetails(prev => !prev)}
+                aria-label="Toggle order details"
+                style={{ background: 'none', border: 'none', padding: 0, display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+              >
+                <RefreshCw size={14} color="#475569" />
+              </button>
+            </div>
+            <button
+              onClick={() => setTicketingStyleOverride('ticketmaster-us')}
+              title="Switch to US Style"
+              style={{ width: '36px', height: '36px', borderRadius: '50%', border: 'none', backgroundColor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}
+            >
+              <MoreVertical size={17} color="#1f2937" />
+            </button>
           </div>
 
           {/* Mobile Ticket Modal when "View Mobile Ticket" is clicked */}

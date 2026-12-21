@@ -1347,13 +1347,33 @@ app.get('/api/events', async (req, res) => {
     const skip = (page - 1) * limit;
     
     const now = new Date();
-    // Fetch all events, filter out those with a real eventDate in the past
-    const events = await Event.find().sort({ createdAt: -1 }).skip(skip).limit(limit);
+    const includeImages = req.query.includeImages === '1';
+    // Exclude heavy customLayout.image from list responses unless explicitly requested
+    const query = Event.find().sort({ createdAt: -1 }).skip(skip).limit(limit);
+    if (!includeImages) {
+      query.select('-customLayout.image');
+    }
+    const events = await query;
     const active = events.filter(ev => {
       if (ev.eventDate && ev.eventDate < now) return false;
       return true;
     });
     res.json(active);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// 6a. Get Single Event (Public) - includes full customLayout.image for SeatSelection
+app.get('/api/events/:id', async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+    const event = await Event.findById(req.params.id);
+    if (!event) return res.status(404).json({ error: 'Event not found' });
+    res.json(event);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });

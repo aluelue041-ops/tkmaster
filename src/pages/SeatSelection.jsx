@@ -154,14 +154,16 @@ export default function SeatSelection() {
     if (!id || id === 'trending') return;
     const API = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
-    if (!currentEvent && id && id !== 'trending') {
-      fetch(`${API}/api/events`)
-        .then(r => r.json())
-        .then(events => {
-          if (Array.isArray(events)) {
-            const found = events.find(e => e._id === id);
-            if (found) setCurrentEvent(found);
-          }
+    const needsFullEvent =
+      !currentEvent ||
+      ((currentEvent.venueLayout === 'custom' || currentEvent.customLayout?.categories?.length > 0) &&
+        !currentEvent.customLayout?.image);
+
+    if (needsFullEvent && id && id !== 'trending') {
+      fetch(`${API}/api/events/${id}`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(found => {
+          if (found && found._id) setCurrentEvent(found);
         })
         .catch(() => {});
     }

@@ -72,7 +72,7 @@ export default function AdminDashboard() {
           !isEventManagerOnly
             ? fetch(`${API}/api/tickets`, { headers: { 'Authorization': `Bearer ${token}` } })
             : Promise.resolve({ ok: false }),
-          fetch(`${API}/api/events`)
+          fetch(`${API}/api/events?includeImages=1`)
         ]);
 
         const eventsData = await eventsRes.json();
