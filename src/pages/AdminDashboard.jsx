@@ -1064,6 +1064,15 @@ export default function AdminDashboard() {
                       currency={newEvent.currency}
                       seatConfig={newEvent.seatConfig}
                       customLayout={newEvent.customLayout}
+                      onHotspotRemove={(hsId) => {
+                        setNewEvent(prev => ({
+                          ...prev,
+                          customLayout: {
+                            ...prev.customLayout,
+                            hotspots: (prev.customLayout?.hotspots || []).filter(h => h.id !== hsId)
+                          }
+                        }));
+                      }}
                       onMapClick={placingHotspotCatId ? ({ x, y }) => {
                         setNewEvent(prev => {
                           const cat = prev.customLayout?.categories?.find(c => c.id === placingHotspotCatId);

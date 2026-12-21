@@ -19,6 +19,7 @@ export default function VenueSeatMap({
   customLayout = null,
   onMapClick = null,
   onHotspotClick = null,
+  onHotspotRemove = null,
   showLegend = true,
   basePrice = 80,
   currency = '$',
@@ -1229,10 +1230,39 @@ export default function VenueSeatMap({
                         boxShadow: '0 4px 12px rgba(0,0,0,0.45)',
                         whiteSpace: 'nowrap',
                         zIndex: 5,
-                        transition: 'all 0.15s ease'
+                        transition: 'all 0.15s ease',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px'
                       }}
                     >
-                      {hs.label || cat?.name || 'Zone'}
+                      <span>{hs.label || cat?.name || 'Zone'}</span>
+                      {onHotspotRemove && (
+                        <span
+                          role="button"
+                          title="Remove pin"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onHotspotRemove(hs.id);
+                          }}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            width: '14px',
+                            height: '14px',
+                            borderRadius: '50%',
+                            background: 'rgba(0,0,0,0.45)',
+                            color: '#fff',
+                            fontSize: '10px',
+                            lineHeight: 1,
+                            marginLeft: '2px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          ×
+                        </span>
+                      )}
                     </button>
                   );
                 })}

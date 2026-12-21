@@ -102,6 +102,10 @@ function parseSeat(seatString) {
     sectionName = sectionName.replace(/section\s+/i, '').trim();
   }
 
+  if (/\s+\([^)]+\)$/.test(sectionName)) {
+    sectionName = sectionName.replace(/\s+\([^)]+\)$/, '').trim();
+  }
+
   sectionName = cleanVipSectionLabel(sectionName);
 
   return {
