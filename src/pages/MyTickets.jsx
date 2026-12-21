@@ -1124,201 +1124,276 @@ export default function MyTickets() {
       const isPending = selectedOrder.status === 'Pending';
 
       return (
-        <div className="ticket-order-detail" style={{ minHeight: '100vh', backgroundColor: '#ffffff', color: '#1f2937', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}>
+        <div className="sg-fullscreen-view" style={{ color: '#1f2937', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}>
           {/* Top Navigation Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid #f1f5f9', backgroundColor: '#ffffff', position: 'sticky', top: 0, zIndex: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', backgroundColor: '#0256b6', color: '#ffffff', position: 'sticky', top: 0, zIndex: 20, boxShadow: '0 2px 10px rgba(2,86,182,0.2)' }}>
             <button
               onClick={() => {
                 setSelectedOrder(null);
                 setTicketingStyleOverride(null);
                 setSgShowMobileTicket(false);
               }}
-              style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'none', border: 'none', color: '#1f2937', fontSize: '14px', fontWeight: 600, cursor: 'pointer', padding: '4px 0' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'rgba(255,255,255,0.14)', border: 'none', borderRadius: '999px', color: '#ffffff', fontSize: '13px', fontWeight: 600, cursor: 'pointer', padding: '6px 12px 6px 8px' }}
             >
-              <ChevronLeft size={20} color="#1f2937" />
+              <ChevronLeft size={18} color="#ffffff" />
               <span>Back</span>
             </button>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>ticketmaster.sg</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '-0.3px', fontStyle: 'italic' }}>ticketmaster</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, background: 'rgba(255,255,255,0.2)', padding: '2px 6px', borderRadius: '4px' }}>SG</span>
+            </div>
             <button
               onClick={() => setTicketingStyleOverride('ticketmaster-us')}
-              style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', fontSize: '11px', fontWeight: 600, color: '#475569', cursor: 'pointer' }}
+              style={{ background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.35)', borderRadius: '999px', padding: '5px 10px', fontSize: '11px', fontWeight: 600, color: '#ffffff', cursor: 'pointer' }}
             >
               US Style
             </button>
           </div>
 
-          {/* Purchase Information Container */}
-          <div style={{ maxWidth: '540px', margin: '0 auto', padding: '16px 20px 40px' }}>
-            <div style={{ fontSize: '12px', color: '#9ca3af', fontWeight: 500, marginBottom: '6px' }}>
-              Purchase Information
-            </div>
-
-            <h1 style={{ fontSize: '17px', fontWeight: 600, color: '#1f2937', margin: '0 0 14px', textTransform: 'uppercase', lineHeight: 1.35, letterSpacing: '0.2px' }}>
-              {selectedOrder.eventTitle}
-            </h1>
-
-            {/* Payment & Mobile Ticket rows */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '18px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#374151' }}>
-                <CreditCard size={16} color="#374151" />
-                <span>Payment</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#1d5ba1', fontWeight: 500 }}>
-                <Truck size={16} color="#1f2937" />
-                <span>Mobile Ticket</span>
-              </div>
-            </div>
-
-            {/* View Mobile Ticket Button */}
-            {isPending ? (
-              <div style={{ padding: '12px 16px', backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '4px', color: '#b45309', fontSize: '13px', fontWeight: 600, marginBottom: '20px' }}>
-                ⏳ Pending Approval — Mobile Ticket will unlock once confirmed
-              </div>
+          {/* Event Banner Hero */}
+          <div style={{ position: 'relative', height: '210px', backgroundColor: '#0f172a', overflow: 'hidden' }}>
+            {image ? (
+              <img
+                src={image}
+                alt={selectedOrder.eventTitle}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.72 }}
+                onError={(e) => { e.target.onerror = null; e.target.src = "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80"; }}
+              />
             ) : (
-              <button
-                onClick={() => setSgShowMobileTicket(true)}
-                style={{
-                  backgroundColor: '#0256b6',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '4px',
-                  padding: '10px 20px',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  marginBottom: '22px',
-                  boxShadow: '0 1px 3px rgba(2,86,182,0.25)'
-                }}
-              >
-                View Mobile Ticket
-              </button>
+              <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #0256b6, #0f172a)' }} />
             )}
-
-            {/* Order Status Bar with TICKET PROOF watermark */}
-            <div style={{
-              backgroundColor: '#f3f4f6',
-              padding: '7px 10px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '10px'
-            }}>
-              <span style={{ fontSize: '13px', color: '#4b5563', fontWeight: 500 }}>Order Status</span>
-              <span style={{ fontSize: '12px', color: '#d1d5db', fontWeight: 600, letterSpacing: '2px', userSelect: 'none' }}>TICKET PROOF</span>
+            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(15,23,42,0.95) 0%, rgba(15,23,42,0.35) 60%, transparent 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '18px 20px' }}>
+              <div style={{ maxWidth: '640px', width: '100%', margin: '0 auto' }}>
+                <span style={{ display: 'inline-block', background: '#026cdf', color: '#ffffff', fontSize: '10px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase', padding: '4px 10px', borderRadius: '999px', marginBottom: '8px' }}>
+                  {eventMeta?.date || 'Upcoming Event'}
+                </span>
+                <h1 style={{ fontSize: '20px', fontWeight: 800, color: '#ffffff', margin: '0 0 6px', textTransform: 'uppercase', lineHeight: 1.25 }}>
+                  {selectedOrder.eventTitle}
+                </h1>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', color: 'rgba(255,255,255,0.85)', fontSize: '13px' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <MapPin size={14} color="#93c5fd" />
+                    {eventMeta?.location || 'Singapore Indoor Stadium'}
+                  </span>
+                  <span style={{ fontWeight: 700, color: '#ffffff', background: 'rgba(255,255,255,0.16)', padding: '3px 10px', borderRadius: '999px', whiteSpace: 'nowrap' }}>
+                    {qty} Ticket{qty !== 1 ? 's' : ''}
+                  </span>
+                </div>
+              </div>
             </div>
+          </div>
 
-            <div style={{ fontSize: '15px', color: isPending ? '#b45309' : '#1f2937', fontWeight: 500, paddingLeft: '10px', marginBottom: '22px' }}>
-              {isPending ? 'Pending Approval' : 'Order Confirmed'}
+          {/* Purchase Information Container */}
+          <div style={{ maxWidth: '640px', margin: '0 auto', padding: '18px 16px 40px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {/* Main Action & Status Card */}
+            <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '18px', border: '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(15,23,42,0.05)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+                <div>
+                  <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                    Purchase Information
+                  </div>
+                  <div style={{ fontSize: '13px', color: '#0f172a', fontWeight: 600, marginTop: '2px' }}>
+                    Order #{shortHash.toUpperCase()}
+                  </div>
+                </div>
+                <span style={{
+                  padding: '5px 12px',
+                  borderRadius: '999px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  backgroundColor: isPending ? '#fef3c7' : '#dcfce7',
+                  color: isPending ? '#b45309' : '#166534'
+                }}>
+                  {isPending ? '⏳ Pending Approval' : '✓ Order Confirmed'}
+                </span>
+              </div>
+
+              {/* Payment & Delivery Pills */}
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#334155', backgroundColor: '#f8fafc', padding: '6px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <CreditCard size={15} color="#475569" />
+                  <span>Payment Verified</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#0256b6', fontWeight: 600, backgroundColor: '#eff6ff', padding: '6px 12px', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
+                  <Truck size={15} color="#0256b6" />
+                  <span>Mobile Ticket</span>
+                </div>
+              </div>
+
+              {/* View Mobile Ticket Button */}
+              {isPending ? (
+                <div style={{ padding: '12px 16px', backgroundColor: '#fffbeb', border: '1px solid #fde68a', borderRadius: '10px', color: '#b45309', fontSize: '13px', fontWeight: 600 }}>
+                  ⏳ Pending Approval — Mobile Ticket will unlock once confirmed
+                </div>
+              ) : (
+                <button
+                  className="interactive-btn"
+                  onClick={() => setSgShowMobileTicket(true)}
+                  style={{
+                    width: '100%',
+                    background: 'linear-gradient(135deg, #026cdf 0%, #0256b6 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '10px',
+                    padding: '13px 20px',
+                    fontSize: '15px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    boxShadow: '0 4px 14px rgba(2,86,182,0.3)'
+                  }}
+                >
+                  <TicketIcon size={18} color="#ffffff" />
+                  <span>View Mobile Ticket</span>
+                </button>
+              )}
+
+              {/* Order Status Proof Strip */}
+              <div style={{
+                marginTop: '14px',
+                backgroundColor: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                padding: '8px 12px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between'
+              }}>
+                <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Verification</span>
+                <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 700, letterSpacing: '2px', userSelect: 'none' }}>TICKET PROOF</span>
+              </div>
             </div>
 
             {/* Hide / Show Details Toggle Button */}
-            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+            <div style={{ textAlign: 'center' }}>
               <button
                 onClick={() => setSgShowDetails(prev => !prev)}
                 style={{
                   backgroundColor: '#ffffff',
-                  border: '1px solid #93b4d7',
-                  borderRadius: '4px',
-                  padding: '8px 24px',
-                  fontSize: '14px',
-                  fontWeight: 500,
-                  color: '#1d5ba1',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '999px',
+                  padding: '8px 22px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  color: '#0256b6',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: '8px'
+                  gap: '6px',
+                  boxShadow: '0 2px 6px rgba(15,23,42,0.04)'
                 }}
               >
-                <span>{sgShowDetails ? 'Hide Details' : 'Show Details'}</span>
-                {sgShowDetails ? <ChevronUp size={15} color="#1d5ba1" /> : <ChevronDown size={15} color="#1d5ba1" />}
+                <span>{sgShowDetails ? 'Hide Order Details' : 'Show Order Details'}</span>
+                {sgShowDetails ? <ChevronUp size={15} color="#0256b6" /> : <ChevronDown size={15} color="#0256b6" />}
               </button>
             </div>
 
             {/* Collapsible Details Card */}
             {sgShowDetails && (
-              <div style={{ border: '1px solid #d1d5db', backgroundColor: '#ffffff' }}>
-                <div style={{ padding: '16px 16px 18px' }}>
-                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#111827', textTransform: 'uppercase', marginBottom: '8px' }}>
+              <div style={{ border: '1px solid #e2e8f0', borderRadius: '14px', overflow: 'hidden', backgroundColor: '#ffffff', boxShadow: '0 4px 16px rgba(15,23,42,0.04)' }}>
+                <div style={{ padding: '18px' }}>
+                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a', textTransform: 'uppercase', marginBottom: '10px' }}>
                     {selectedOrder.eventTitle}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', color: '#6b7280', marginBottom: '4px' }}>
-                    <Calendar size={14} color="#9ca3af" />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', color: '#64748b', marginBottom: '5px' }}>
+                    <Calendar size={14} color="#64748b" />
                     <span>{eventMeta?.date || '19 Dec 2026 (Sat.) 07:00 pm'}</span>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', color: '#6b7280', marginBottom: '18px' }}>
-                    <MapPin size={14} color="#9ca3af" />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13px', color: '#64748b', marginBottom: '18px' }}>
+                    <MapPin size={14} color="#64748b" />
                     <span>{eventMeta?.location || 'Singapore Indoor Stadium'}</span>
                   </div>
 
                   {/* Seat Info */}
-                  <div style={{ marginBottom: '16px' }}>
-                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#1d5ba1', marginBottom: '4px' }}>
+                  <div style={{ marginBottom: '16px', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#0256b6', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
                       Seat Info
                     </div>
-                    {seatsList.map((seatStr, idx) => {
-                      const p = parseSeat(seatStr);
-                      return (
-                        <div key={idx} style={{ marginBottom: idx < seatsList.length - 1 ? '8px' : 0 }}>
-                          <div style={{ fontSize: '14px', color: '#111827' }}>{p.section}</div>
-                          <div style={{ fontSize: '14px', fontWeight: 700, color: '#111827' }}>
-                            {p.row === 'GA' ? `General Admission , ${p.seat}` : `Row ${p.row} , Seat ${p.seat}`}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {seatsList.map((seatStr, idx) => {
+                        const p = parseSeat(seatStr);
+                        return (
+                          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                            <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>{p.section}</span>
+                            <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
+                              {p.row === 'GA' ? `General Admission • #${p.seat}` : `Row ${p.row} • Seat ${p.seat}`}
+                            </span>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {/* Ticket Info */}
-                  <div style={{ marginBottom: '14px', position: 'relative' }}>
-                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#1d5ba1', marginBottom: '4px' }}>
+                  <div style={{ marginBottom: '14px', paddingTop: '14px', borderTop: '1px solid #f1f5f9' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#0256b6', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '6px' }}>
                       Ticket Info
                     </div>
-                    <div style={{ fontSize: '14px', color: '#111827', marginBottom: '2px' }}>{tierLabel}</div>
-                    <div style={{ fontSize: '14px', color: '#111827' }}>
-                      {saleTypeLabel} - {tierLabel} {currency}{ticketUnitPrice.toFixed(2)}
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a', marginBottom: '2px' }}>{tierLabel}</div>
+                    <div style={{ fontSize: '13px', color: '#475569' }}>
+                      {saleTypeLabel} — {tierLabel} ({currency}{ticketUnitPrice.toFixed(2)})
                     </div>
                   </div>
 
-                  {/* Booking Fee & Subtotal */}
-                  <div style={{ fontSize: '14px', marginBottom: '12px' }}>
-                    <span style={{ color: '#1d5ba1', fontWeight: 600 }}>Booking Fee: </span>
-                    <span style={{ color: '#111827' }}>{currency}{bookingFee.toFixed(2)}</span>
-                  </div>
-                  <div style={{ fontSize: '14px' }}>
-                    <span style={{ color: '#1d5ba1', fontWeight: 600 }}>Subtotal: </span>
-                    <span style={{ color: '#111827' }}>{currency}{totalAmt.toFixed(2)}</span>
+                  {/* Fee Breakdown */}
+                  <div style={{ paddingTop: '14px', borderTop: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px' }}>
+                      <span style={{ color: '#64748b' }}>Booking Fee</span>
+                      <span style={{ color: '#0f172a', fontWeight: 600 }}>{currency}{bookingFee.toFixed(2)}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px' }}>
+                      <span style={{ color: '#64748b' }}>Subtotal</span>
+                      <span style={{ color: '#0f172a', fontWeight: 600 }}>{currency}{totalAmt.toFixed(2)}</span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Grey Footer: Ticket Qty. */}
+                {/* Summary Footer */}
                 <div style={{
-                  backgroundColor: '#f3f4f6',
-                  borderTop: '1px solid #d1d5db',
-                  padding: '12px 16px',
-                  textAlign: 'center',
-                  position: 'relative'
+                  backgroundColor: '#f8fafc',
+                  borderTop: '1px solid #e2e8f0',
+                  padding: '14px 18px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center'
                 }}>
-                  <span style={{ position: 'absolute', top: '6px', left: '10px', fontSize: '10px', color: '#9ca3af' }}>
-                    {shortHash}
-                  </span>
-                  <div style={{ fontSize: '13px', color: '#4b5563', marginBottom: '4px' }}>Ticket Qty.</div>
-                  <div style={{ fontSize: '14px', fontWeight: 700, color: '#1d5ba1' }}>{qty} ticket(s)</div>
-                </div>
-
-                {/* Grey Footer: Total */}
-                <div style={{
-                  backgroundColor: '#f3f4f6',
-                  borderTop: '1px solid #d1d5db',
-                  padding: '12px 16px',
-                  textAlign: 'center'
-                }}>
-                  <div style={{ fontSize: '13px', color: '#4b5563', marginBottom: '4px' }}>Total</div>
-                  <div style={{ fontSize: '15px', fontWeight: 700, color: '#b91c1c' }}>{currency}{totalAmt.toFixed(2)}</div>
+                  <div>
+                    <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>Ticket Qty</div>
+                    <div style={{ fontSize: '14px', fontWeight: 700, color: '#0256b6' }}>{qty} ticket{qty !== 1 ? 's' : ''}</div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>Total Paid</div>
+                    <div style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>{currency}{totalAmt.toFixed(2)}</div>
+                  </div>
                 </div>
               </div>
             )}
+
+            {/* Venue Map & Directions */}
+            <div style={{ border: '1px solid #e2e8f0', borderRadius: '14px', overflow: 'hidden', backgroundColor: '#ffffff', boxShadow: '0 4px 16px rgba(15,23,42,0.04)' }}>
+              <iframe
+                width="100%"
+                height="200"
+                frameBorder="0"
+                style={{ border: 0, display: 'block' }}
+                src={getMapIframeSrc(eventMeta?.location, eventMeta?.mapLink)}
+                allowFullScreen
+                title="Event Location"
+              ></iframe>
+              <button
+                className="interactive-btn"
+                onClick={() => window.open(getDirectionsUrl(eventMeta?.location, eventMeta?.mapLink), '_blank')}
+                style={{ width: '100%', padding: '14px', border: 'none', backgroundColor: '#f8fafc', color: '#0f172a', fontSize: '14px', fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', borderTop: '1px solid #e2e8f0' }}
+              >
+                <Navigation size={16} color="#0256b6" />
+                Get Directions
+              </button>
+            </div>
           </div>
 
           {/* Mobile Ticket Modal when "View Mobile Ticket" is clicked */}
