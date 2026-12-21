@@ -36,7 +36,7 @@ export default function SignIn() {
     };
   }, [API]);
 
-  const fetchWithTimeoutRetry = async (url, options, timeoutMs = 20000, retries = 1) => {
+  const fetchWithTimeoutRetry = async (url, options, timeoutMs = 35000, retries = 2) => {
     for (let attempt = 0; attempt <= retries; attempt++) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -46,12 +46,17 @@ export default function SignIn() {
         return res;
       } catch (err) {
         clearTimeout(timer);
-        if (attempt === retries) {
-          if (err?.name === 'AbortError') {
-            throw new Error('Connection timed out on this network. Please check your Wi-Fi or try again.');
-          }
-          throw err;
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, 2500));
+          continue;
         }
+        if (err?.name === 'AbortError') {
+          throw new Error('Connection timed out on this network. Please check your Wi-Fi or try again.');
+        }
+        if (err?.message === 'Failed to fetch') {
+          throw new Error('Unable to reach server (restarting or blocked on this Wi-Fi). Wait a few seconds and try again.');
+        }
+        throw err;
       }
     }
   };
