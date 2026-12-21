@@ -1102,7 +1102,7 @@ export default function MyTickets() {
       return null;
     }
     const eventMeta = getEventMeta(selectedOrder);
-    const image = eventMeta?.image;
+    const image = getEventImage(selectedOrder);
 
     const isSgDefault =
       eventMeta?.ticketingStyle === 'ticketmaster-sg' ||
@@ -1365,7 +1365,7 @@ export default function MyTickets() {
     }
 
     return (
-      <div className="premium-gradient-bg" style={{ minHeight: "100vh" }}>
+      <div className="premium-gradient-bg ticket-order-detail" style={{ minHeight: "100vh" }}>
         {/* Banner Container */}
         <div style={{ position: 'relative', minHeight: '380px' }}>
           {/* Background Image */}

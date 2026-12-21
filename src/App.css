@@ -585,3 +585,15 @@ body {
 }
 .status-badge.active { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); color: #2e7d32; border: 1px solid #a5d6a7; }
 .status-badge.transferred { background: linear-gradient(135deg, #e3f2fd, #bbdefb); color: #1565c0; border: 1px solid #90caf9; }
+
+/* Full-screen ticket detail view on mobile (with event banner at top) */
+@media (max-width: 767px) {
+  .ticket-order-detail {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background-color: #ffffff;
+  }
+}
