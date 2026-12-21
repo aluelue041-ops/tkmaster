@@ -797,9 +797,14 @@ export default function AdminDashboard() {
                             onChange={async (e) => {
                               const file = e.target.files?.[0];
                               if (!file) return;
+                              setScanningMap(true);
                               try {
                                 const dataUrl = await compressImageToDataUrl(file);
                                 const scanned = await scanSeatMapImage(dataUrl);
+                                const sectionCount = scanned.categories.reduce(
+                                  (sum, c) => sum + (c.sectionCodesText ? c.sectionCodesText.split(',').filter(Boolean).length : 0),
+                                  0
+                                );
                                 setNewEvent(prev => ({
                                   ...prev,
                                   customLayout: {
@@ -809,9 +814,15 @@ export default function AdminDashboard() {
                                     hotspots: scanned.hotspots
                                   }
                                 }));
-                                toast.success(`Scanned ${scanned.categories.length} seating zones & allocated seats!`);
+                                toast.success(
+                                  sectionCount > 0
+                                    ? `Scanned ${scanned.categories.length} zones & ${sectionCount} section numbers!`
+                                    : `Scanned ${scanned.categories.length} seating zones & allocated seats!`
+                                );
                               } catch (err) {
                                 toast.error(err.message);
+                              } finally {
+                                setScanningMap(false);
                               }
                             }}
                           />
@@ -823,6 +834,10 @@ export default function AdminDashboard() {
                             setScanningMap(true);
                             try {
                               const scanned = await scanSeatMapImage(newEvent.customLayout.image);
+                              const sectionCount = scanned.categories.reduce(
+                                (sum, c) => sum + (c.sectionCodesText ? c.sectionCodesText.split(',').filter(Boolean).length : 0),
+                                0
+                              );
                               setNewEvent(prev => ({
                                 ...prev,
                                 customLayout: {
@@ -831,7 +846,11 @@ export default function AdminDashboard() {
                                   hotspots: scanned.hotspots
                                 }
                               }));
-                              toast.success(`Auto-detected ${scanned.categories.length} zones and allocated seats!`);
+                              toast.success(
+                                sectionCount > 0
+                                  ? `Auto-detected ${scanned.categories.length} zones & ${sectionCount} section numbers!`
+                                  : `Auto-detected ${scanned.categories.length} zones and allocated seats!`
+                              );
                             } catch (err) {
                               toast.error(err.message);
                             } finally {
