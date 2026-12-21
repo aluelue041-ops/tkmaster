@@ -1104,12 +1104,7 @@ export default function MyTickets() {
     const eventMeta = getEventMeta(selectedOrder);
     const image = getEventImage(selectedOrder);
 
-    const isSgDefault =
-      eventMeta?.ticketingStyle === 'ticketmaster-sg' ||
-      eventMeta?.venueLayout === 'national-360' ||
-      eventMeta?.location?.toLowerCase().includes('singapore') ||
-      selectedOrder?.eventTitle?.toLowerCase().includes('singapore');
-    const activeTicketingStyle = ticketingStyleOverride || (isSgDefault ? 'ticketmaster-sg' : 'ticketmaster-us');
+    const activeTicketingStyle = ticketingStyleOverride || 'ticketmaster-us';
 
     if (activeTicketingStyle === 'ticketmaster-sg') {
       const seatsList = selectedOrder.seats || [];
