@@ -594,7 +594,7 @@ body {
   z-index: 200;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  background-color: #f4f6f9;
+  background-color: #ffffff;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
